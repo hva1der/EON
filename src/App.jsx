@@ -1,122 +1,75 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useState } from "react";
+import { formatNumbers, formatDate, findAwardLength } from "./utilities.js";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [values, setValues] = useState({
+    EOyear: 2025,
+    decisionDate: "160625",
+    eDate: "010525",
+    endDate: "311025",
+    originalExpectedIncome: 100000.33,
+    incomeBeforeEDate: 50000,
+    incomeAfterEndDate: 5000,
+    selfEmployedIncome: 11000,
+    actualIncomeInAwardPeriod: 73000,
+  });
+
+  function updateField(field, value) {
+    setValues((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  }
+
+  const awardLength = findAwardLength(values.eDate, values.endDate);
+
+  const selfEmployedIncomeInAwardPeriod =
+    (Number(values.selfEmployedIncome) / 12) * awardLength;
+
+  const originalIncomeDeduction =
+    Number(values.originalExpectedIncome) - Number(values.incomeBeforeEDate);
+
+  const intro = `Fratrekket er den delen av inntekten din som ikke tas med når vi beregner omstillingsstønaden i etteroppgjørsåret. Ved innvilgelse av omstillingsstønaden ble det lagt til grunn en forventet brutto årsinntekt på ${formatNumbers(values.originalExpectedIncome)} kroner for hele ${values.EOyear}.`;
+
+  const section1 = `Du har hatt omstillingsstønad i deler av ${values.EOyear}. Det vil si at vi trekker fra inntekt som du hadde før du fikk innvilget stønaden. Vi har trukket fra ${formatNumbers(values.incomeBeforeEDate)} kroner for perioden 1. januar ${values.EOyear} til ${formatDate(values.eDate).dayBefore}, ettersom du ble innvilget stønad fra ${formatDate(values.eDate).date}.`;
+
+  const section2 = `Etter fratrekk for inntekt opptjent før innvilgelse, er stønaden beregnet etter en forventet inntekt på ${formatNumbers(originalIncomeDeduction)} kroner fra ${formatDate(values.eDate).date} til ${formatDate(values.endDate).date}. Din faktiske inntekt i innvilget periode har vært ${formatNumbers(values.actualIncomeInAwardPeriod)} kroner. ${
+    Number(values.selfEmployedIncome)
+      ? `Total næringsinntekt i ${values.EOyear} viser ${formatNumbers(values.selfEmployedIncome)} kroner. Vi har derfor lagt til grunn ${formatNumbers(selfEmployedIncomeInAwardPeriod)} kroner i næringsinntekt for innvilget periode.`
+      : ""
+  }`;
+
+  const section3 = `Hvis du har hatt andre inntekter eller at opplysningene våre er feil, må du sende oss dokumentasjon på dette. Du kan lese mer om hvilke inntekter som skal være med i beregningen på nav.no/omstillingsstonad#etteroppgjor.`;
+
+  const resultText = `${intro}
+
+${section1}
+
+${section2}
+
+${section3}`;
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
+    <main className="app">
+      <section className="panel inputs">
+        <h2>Variables</h2>
+
+        {Object.entries(values).map(([key, value]) => (
+          <label key={key}>
+            {key}
+            <input
+              value={value}
+              onChange={(e) => updateField(key, e.target.value)}
+            />
+          </label>
+        ))}
       </section>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
+      <section className="panel output">
+        <h2>Resulting text</h2>
+        <pre>{resultText}</pre>
       </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+    </main>
+  );
 }
-
-export default App
