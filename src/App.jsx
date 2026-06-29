@@ -272,7 +272,7 @@ function ChecksPanel({ checks }) {
             {check.ok ? (
               <Check size={15} aria-hidden="true" />
             ) : (
-              <X size={15} aria-hidden="true" />
+              <X size={15} aria-hidden="true" color="red" />
             )}
             <span>{check.label}</span>
           </li>
