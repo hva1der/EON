@@ -1,0 +1,7 @@
+export const defaultBothBeforeAfterGolden = `Fratrekket er den delen av inntekten din som ikke tas med når vi beregner omstillingsstønaden i etteroppgjørsåret. Ved innvilgelse av omstillingsstønaden ble det lagt til grunn en forventet brutto årsinntekt på 100 000 kroner for hele 2025.
+
+Du har hatt omstillingsstønad i deler av 2025. I etteroppgjøret trekker vi fra inntekt som du hadde før stønaden ble innvilget, og etter stønaden opphørte. Vi har trukket fra 50 000 kroner for perioden før innvilgelse 1. mai 2025, og 5 000 kroner for perioden etter stønaden opphørte 31. oktober 2025. Omstillingsstønad regnes som pensjonsgivende årsinntekt, og er derfor også trukket ut av beregningen. 
+
+Stønaden er beregnet etter en forventet inntekt på 45 000 kroner i innvilget periode, fra 1. mai 2025 til 31. oktober 2025. Det er dette beløpet som sammenlignes med din faktiske inntekt for samme periode gjennom det årlige etteroppgjøret. Din faktiske inntekt i innvilget periode har vært 73 000 kroner. 
+
+Hvis du har hatt andre inntekter som kan trekkes fra eller mener at opplysningene våre er feil, må du sende oss dokumentasjon på det innen tre uker. Dette kan for eksempel være feriepenger fra avsluttet arbeidsforhold, eller andre uforutsette etterbetalinger i stønadsperioden som er opptjent før du fikk innvilget stønad. Du kan lese mer om hvilke inntekter som skal være med i beregningen på nav.no/omstillingsstonad#etteroppgjor. `;

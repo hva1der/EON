@@ -1,0 +1,101 @@
+export function normalizeDateInput(value) {
+  return String(value ?? "").replace(/[./\-\s]/g, "");
+}
+
+export function parseNorwegianDate(value) {
+  const cleaned = normalizeDateInput(value);
+
+  if (!/^\d{6}(\d{2})?$/.test(cleaned)) {
+    throw new Error("Invalid date format");
+  }
+
+  const day = Number.parseInt(cleaned.slice(0, 2), 10);
+  const month = Number.parseInt(cleaned.slice(2, 4), 10) - 1;
+  const year =
+    cleaned.length === 6
+      ? shortYearToFullYear(Number.parseInt(cleaned.slice(4, 6), 10))
+      : Number.parseInt(cleaned.slice(4, 8), 10);
+
+  const date = new Date(year, month, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month ||
+    date.getDate() !== day
+  ) {
+    throw new Error("Invalid date");
+  }
+
+  return date;
+}
+
+function shortYearToFullYear(year) {
+  return year >= 50 ? 1900 + year : 2000 + year;
+}
+
+export function formatDate(value) {
+  const date = parseNorwegianDate(value);
+  const previousDate = new Date(date);
+  const subsequentDate = new Date(date);
+  previousDate.setDate(date.getDate() - 1);
+  subsequentDate.setDate(date.getDate() + 1);
+
+  const formatter = (dateValue) =>
+    new Intl.DateTimeFormat("nb-NO", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(dateValue);
+
+  return {
+    date: formatter(date),
+    dayBefore: formatter(previousDate),
+    dayAfter: formatter(subsequentDate),
+  };
+}
+
+export function formatDateInput(value) {
+  if (!String(value ?? "").trim()) return "";
+
+  try {
+    const date = parseNorwegianDate(value);
+    return [
+      String(date.getDate()).padStart(2, "0"),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      date.getFullYear(),
+    ].join(".");
+  } catch {
+    return value;
+  }
+}
+
+export function parseAmount(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+
+  const normalized = String(value ?? "")
+    .replace(/\s/g, "")
+    .replace(/kr/gi, "")
+    .replace(",", ".");
+
+  if (!normalized) return 0;
+
+  const parsed = Number.parseFloat(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function formatNumbers(value) {
+  return new Intl.NumberFormat("nb-NO").format(parseAmount(value));
+}
+
+export function formatKr(value) {
+  return `${formatNumbers(value)} kr`;
+}
+
+export function dateParts(value) {
+  const date = parseNorwegianDate(value);
+  return {
+    day: date.getDate(),
+    month: date.getMonth(),
+    year: date.getFullYear(),
+  };
+}

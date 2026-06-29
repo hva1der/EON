@@ -1,75 +1,321 @@
-import { useState } from "react";
-import { formatNumbers, formatDate, findAwardLength } from "./utilities.js";
-import "./App.css";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  RotateCcw,
+  X,
+} from "lucide-react";
+import { defaultValues } from "./domain/defaultValues.js";
+import { generateLetter } from "./domain/letterRules.js";
+import { formatDateInput, formatNumbers, parseAmount } from "./domain/format.js";
+
+const storageKey = "eon-draft-v1";
+
+const caseFields = [
+  ["EOyear", "EO-år", "number"],
+  ["decisionDate", "Vedtaksdato", "text"],
+  ["eDate", "Fra", "text"],
+  ["endDate", "Til", "text"],
+];
+
+const incomeFields = [
+  ["originalExpectedIncome", "Forventet årsinntekt", "text"],
+  ["incomeBeforeEDate", "Inntekt før innvilgelse", "text"],
+  ["incomeAfterEndDate", "Inntekt etter opphør", "text"],
+  ["actualIncomeInAwardPeriod", "Faktisk inntekt i periode", "text"],
+  ["selfEmployedIncome", "Næringsinntekt helår", "text"],
+];
+
+const revisionFields = [
+  ["revisionDate", "Revurderingsdato", "text"],
+  ["revisedIncome", "Revidert inntekt", "text"],
+];
 
 export default function App() {
-  const [values, setValues] = useState({
-    EOyear: 2025,
-    decisionDate: "160625",
-    eDate: "010525",
-    endDate: "311025",
-    originalExpectedIncome: 100000.33,
-    incomeBeforeEDate: 50000,
-    incomeAfterEndDate: 5000,
-    selfEmployedIncome: 11000,
-    actualIncomeInAwardPeriod: 73000,
+  const [values, setValues] = useState(() => loadDraft());
+  const [copyState, setCopyState] = useState("idle");
+  const inputRef = useRef(null);
+  const previewRef = useRef(null);
+  const checksRef = useRef(null);
+
+  const result = useMemo(() => generateLetter(values), [values]);
+  const canCopy = Boolean(result.letterText);
+
+  useEffect(() => {
+    localStorage.setItem(storageKey, JSON.stringify(values));
+  }, [values]);
+
+  useEffect(() => {
+    function onKeyDown(event) {
+      if (event.ctrlKey && event.key === "Enter") {
+        event.preventDefault();
+        copyLetter();
+      }
+
+      if (event.altKey && event.key === "1") {
+        event.preventDefault();
+        inputRef.current?.querySelector("input")?.focus();
+      }
+
+      if (event.altKey && event.key === "2") {
+        event.preventDefault();
+        previewRef.current?.focus();
+      }
+
+      if (event.altKey && event.key === "3") {
+        event.preventDefault();
+        checksRef.current?.focus();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   });
 
   function updateField(field, value) {
-    setValues((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
+    setValues((current) => ({ ...current, [field]: value }));
   }
 
-  const awardLength = findAwardLength(values.eDate, values.endDate);
+  function resetDraft() {
+    setValues(defaultValues);
+    setCopyState("idle");
+  }
 
-  const selfEmployedIncomeInAwardPeriod =
-    (Number(values.selfEmployedIncome) / 12) * awardLength;
+  async function copyLetter() {
+    if (!canCopy) return;
 
-  const originalIncomeDeduction =
-    Number(values.originalExpectedIncome) - Number(values.incomeBeforeEDate);
-
-  const intro = `Fratrekket er den delen av inntekten din som ikke tas med når vi beregner omstillingsstønaden i etteroppgjørsåret. Ved innvilgelse av omstillingsstønaden ble det lagt til grunn en forventet brutto årsinntekt på ${formatNumbers(values.originalExpectedIncome)} kroner for hele ${values.EOyear}.`;
-
-  const section1 = `Du har hatt omstillingsstønad i deler av ${values.EOyear}. Det vil si at vi trekker fra inntekt som du hadde før du fikk innvilget stønaden. Vi har trukket fra ${formatNumbers(values.incomeBeforeEDate)} kroner for perioden 1. januar ${values.EOyear} til ${formatDate(values.eDate).dayBefore}, ettersom du ble innvilget stønad fra ${formatDate(values.eDate).date}.`;
-
-  const section2 = `Etter fratrekk for inntekt opptjent før innvilgelse, er stønaden beregnet etter en forventet inntekt på ${formatNumbers(originalIncomeDeduction)} kroner fra ${formatDate(values.eDate).date} til ${formatDate(values.endDate).date}. Din faktiske inntekt i innvilget periode har vært ${formatNumbers(values.actualIncomeInAwardPeriod)} kroner. ${
-    Number(values.selfEmployedIncome)
-      ? `Total næringsinntekt i ${values.EOyear} viser ${formatNumbers(values.selfEmployedIncome)} kroner. Vi har derfor lagt til grunn ${formatNumbers(selfEmployedIncomeInAwardPeriod)} kroner i næringsinntekt for innvilget periode.`
-      : ""
-  }`;
-
-  const section3 = `Hvis du har hatt andre inntekter eller at opplysningene våre er feil, må du sende oss dokumentasjon på dette. Du kan lese mer om hvilke inntekter som skal være med i beregningen på nav.no/omstillingsstonad#etteroppgjor.`;
-
-  const resultText = `${intro}
-
-${section1}
-
-${section2}
-
-${section3}`;
+    try {
+      await navigator.clipboard.writeText(result.letterText);
+      setCopyState("copied");
+      window.setTimeout(() => setCopyState("idle"), 1600);
+    } catch {
+      setCopyState("failed");
+    }
+  }
 
   return (
-    <main className="app">
-      <section className="panel inputs">
-        <h2>Variables</h2>
+    <main className="app-shell">
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand-mark">EON</span>
+          <span className="template">Etteroppgjør</span>
+        </div>
+        <div className="shortcut-strip" aria-label="Keyboard shortcuts">
+          <kbd>Alt+1</kbd> Input
+          <kbd>Alt+2</kbd> Preview
+          <kbd>Alt+3</kbd> Checks
+        </div>
+        <button
+          className="copy-button"
+          type="button"
+          onClick={copyLetter}
+          disabled={!canCopy}
+        >
+          <Copy size={18} aria-hidden="true" />
+          {copyState === "copied" ? "Copied" : "Copy text"}
+          <kbd>Ctrl+Enter</kbd>
+        </button>
+      </header>
 
-        {Object.entries(values).map(([key, value]) => (
-          <label key={key}>
-            {key}
-            <input
-              value={value}
-              onChange={(e) => updateField(key, e.target.value)}
-            />
-          </label>
-        ))}
+      <section className="workspace">
+        <aside className="input-panel" ref={inputRef} aria-label="Input">
+          <PanelHeader title="Case details" />
+          <FieldGrid
+            fields={caseFields}
+            values={values}
+            onChange={updateField}
+          />
+
+          <PanelHeader title="Income" />
+          <FieldGrid
+            fields={incomeFields}
+            values={values}
+            onChange={updateField}
+            amountFields
+          />
+
+          <PanelHeader title="Revision" />
+          <FieldGrid
+            fields={revisionFields}
+            values={values}
+            onChange={updateField}
+            amountFields={["revisedIncome"]}
+          />
+
+          <div className="actions-row">
+            <button type="button" onClick={resetDraft}>
+              <RotateCcw size={16} aria-hidden="true" />
+              Reset
+            </button>
+          </div>
+        </aside>
+
+        <section className="preview-panel">
+          <div className="panel-title-row">
+            <h1>Generated text</h1>
+            <span className={result.checks.ready ? "status ok" : "status warn"}>
+              {result.checks.ready ? "Ready" : "Check"}
+            </span>
+          </div>
+          <pre
+            className="letter-preview"
+            ref={previewRef}
+            tabIndex={-1}
+            aria-label="Generated letter text"
+          >
+            {result.letterText || "Fill required fields to generate letter text."}
+          </pre>
+          <div className="preview-footer">
+            <span>{wordCount(result.letterText)} words</span>
+            <span>Parts: {result.selectedParts.join(", ") || "-"}</span>
+          </div>
+        </section>
+
+        <aside
+          className="control-panel"
+          ref={checksRef}
+          tabIndex={-1}
+          aria-label="Checks and calculated values"
+        >
+          <CalculatedPanel rows={result.checks.summary} />
+          <ChecksPanel checks={result.checks} />
+        </aside>
       </section>
 
-      <section className="panel output">
-        <h2>Resulting text</h2>
-        <pre>{resultText}</pre>
-      </section>
+      <footer className="bottombar">
+        <span>
+          Status:{" "}
+          <strong className={result.checks.ready ? "text-ok" : "text-warn"}>
+            {result.checks.ready ? "Ready" : "Needs review"}
+          </strong>
+        </span>
+        <span>Draft saved locally</span>
+        <span>v0.1.0</span>
+      </footer>
     </main>
   );
+}
+
+function PanelHeader({ title }) {
+  return <h2 className="section-heading">{title}</h2>;
+}
+
+function FieldGrid({ fields, values, onChange, amountFields = false }) {
+  const amountSet = Array.isArray(amountFields)
+    ? new Set(amountFields)
+    : amountFields
+      ? new Set(fields.map(([field]) => field))
+      : new Set();
+
+  function onBlur(field) {
+    if (field.toLowerCase().includes("date") || field === "eDate") {
+      onChange(field, formatDateInput(values[field]));
+    }
+
+    if (amountSet.has(field)) {
+      onChange(field, formatNumbers(parseAmount(values[field])));
+    }
+  }
+
+  return (
+    <div className="field-grid">
+      {fields.map(([field, label, type]) => (
+        <label className="field-row" key={field}>
+          <span>{label}</span>
+          <input
+            type={type}
+            value={values[field]}
+            onChange={(event) => onChange(field, event.target.value)}
+            onBlur={() => onBlur(field)}
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function CalculatedPanel({ rows }) {
+  return (
+    <section className="side-section calculated-section">
+      <div className="panel-title-row compact">
+        <h2>Calculated</h2>
+      </div>
+      <dl className="value-list">
+        {rows.length > 0 ? (
+          rows.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))
+        ) : (
+          <p className="muted">Waiting for valid dates.</p>
+        )}
+      </dl>
+    </section>
+  );
+}
+
+function ChecksPanel({ checks }) {
+  return (
+    <section className="side-section">
+      <div className="panel-title-row compact">
+        <h2>Checks</h2>
+        <span className={checks.ready ? "status ok" : "status warn"}>
+          {checks.ready ? "Ready" : "Review"}
+        </span>
+      </div>
+
+      <ul className="check-list">
+        {checks.fieldChecks.map((check) => (
+          <li key={check.label}>
+            {check.ok ? (
+              <Check size={15} aria-hidden="true" />
+            ) : (
+              <X size={15} aria-hidden="true" />
+            )}
+            <span>{check.label}</span>
+          </li>
+        ))}
+      </ul>
+
+      {checks.errors.length > 0 && (
+        <MessageList tone="error" title="Blocking" items={checks.errors} />
+      )}
+
+      {checks.warnings.length > 0 && (
+        <MessageList tone="warning" title="Warnings" items={checks.warnings} />
+      )}
+    </section>
+  );
+}
+
+function MessageList({ tone, title, items }) {
+  return (
+    <div className={`message-list ${tone}`}>
+      <h3>
+        <AlertTriangle size={15} aria-hidden="true" />
+        {title}
+      </h3>
+      <ul>
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function wordCount(text) {
+  return text.trim() ? text.trim().split(/\s+/).length : 0;
+}
+
+function loadDraft() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    return { ...defaultValues, ...saved };
+  } catch {
+    return defaultValues;
+  }
 }
