@@ -1,22 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  AlertTriangle,
-  Check,
-  Copy,
-  RotateCcw,
-  X,
-} from "lucide-react";
+import { AlertTriangle, Check, Copy, RotateCcw, X } from "lucide-react";
 import { defaultValues } from "./domain/defaultValues.js";
 import { generateLetter } from "./domain/letterRules.js";
-import { formatDateInput, formatNumbers, parseAmount } from "./domain/format.js";
+import {
+  formatDateInput,
+  formatNumbers,
+  parseAmount,
+} from "./domain/format.js";
 
 const storageKey = "eon-draft-v1";
 
 const caseFields = [
   ["EOyear", "EO-år", "number"],
   ["decisionDate", "Vedtaksdato", "text"],
-  ["eDate", "Fra", "text"],
-  ["endDate", "Til", "text"],
+  ["eDate", "Virkningstidspunkt", "text"],
+  ["endDate", "Opphørsdato", "text"],
 ];
 
 const incomeFields = [
@@ -24,7 +22,7 @@ const incomeFields = [
   ["incomeBeforeEDate", "Inntekt før innvilgelse", "text"],
   ["incomeAfterEndDate", "Inntekt etter opphør", "text"],
   ["actualIncomeInAwardPeriod", "Faktisk inntekt i periode", "text"],
-  ["selfEmployedIncome", "Næringsinntekt helår", "text"],
+  ["selfEmployedIncome", "Næringsinntekt", "text"],
 ];
 
 const revisionFields = [
@@ -103,8 +101,8 @@ export default function App() {
         </div>
         <div className="shortcut-strip" aria-label="Keyboard shortcuts">
           <kbd>Alt+1</kbd> Input
-          <kbd>Alt+2</kbd> Preview
-          <kbd>Alt+3</kbd> Checks
+          <kbd>Alt+2</kbd> Forhåndsvisning
+          <kbd>Alt+3</kbd> Kontroll
         </div>
         <button
           className="copy-button"
@@ -113,21 +111,21 @@ export default function App() {
           disabled={!canCopy}
         >
           <Copy size={18} aria-hidden="true" />
-          {copyState === "copied" ? "Copied" : "Copy text"}
+          {copyState === "copied" ? "Kopiert" : "Kopier tekst"}
           <kbd>Ctrl+Enter</kbd>
         </button>
       </header>
 
       <section className="workspace">
         <aside className="input-panel" ref={inputRef} aria-label="Input">
-          <PanelHeader title="Case details" />
+          <PanelHeader title="Vedtak" />
           <FieldGrid
             fields={caseFields}
             values={values}
             onChange={updateField}
           />
 
-          <PanelHeader title="Income" />
+          <PanelHeader title="Inntekt" />
           <FieldGrid
             fields={incomeFields}
             values={values}
@@ -135,7 +133,7 @@ export default function App() {
             amountFields
           />
 
-          <PanelHeader title="Revision" />
+          <PanelHeader title="Revurdering" />
           <FieldGrid
             fields={revisionFields}
             values={values}
@@ -153,9 +151,9 @@ export default function App() {
 
         <section className="preview-panel">
           <div className="panel-title-row">
-            <h1>Generated text</h1>
+            <h1>Forhåndsvisning</h1>
             <span className={result.checks.ready ? "status ok" : "status warn"}>
-              {result.checks.ready ? "Ready" : "Check"}
+              {result.checks.ready ? "Klar" : "Har mangler"}
             </span>
           </div>
           <pre
@@ -164,11 +162,12 @@ export default function App() {
             tabIndex={-1}
             aria-label="Generated letter text"
           >
-            {result.letterText || "Fill required fields to generate letter text."}
+            {result.letterText ||
+              "Fyll inn obligatoriske felt for å generere tekst"}
           </pre>
           <div className="preview-footer">
-            <span>{wordCount(result.letterText)} words</span>
-            <span>Parts: {result.selectedParts.join(", ") || "-"}</span>
+            <span>{wordCount(result.letterText)} ord</span>
+            <span>For testing: {result.selectedParts.join(", ") || "-"}</span>
           </div>
         </section>
 
@@ -239,7 +238,7 @@ function CalculatedPanel({ rows }) {
   return (
     <section className="side-section calculated-section">
       <div className="panel-title-row compact">
-        <h2>Calculated</h2>
+        <h2>Beregninger</h2>
       </div>
       <dl className="value-list">
         {rows.length > 0 ? (
@@ -250,7 +249,7 @@ function CalculatedPanel({ rows }) {
             </div>
           ))
         ) : (
-          <p className="muted">Waiting for valid dates.</p>
+          <p className="muted">Det mangler gyldig vedtaksinfo</p>
         )}
       </dl>
     </section>
@@ -261,9 +260,9 @@ function ChecksPanel({ checks }) {
   return (
     <section className="side-section">
       <div className="panel-title-row compact">
-        <h2>Checks</h2>
+        <h2>Kontroll</h2>
         <span className={checks.ready ? "status ok" : "status warn"}>
-          {checks.ready ? "Ready" : "Review"}
+          {checks.ready ? "Klart" : "Har mangler"}
         </span>
       </div>
 
@@ -281,7 +280,7 @@ function ChecksPanel({ checks }) {
       </ul>
 
       {checks.errors.length > 0 && (
-        <MessageList tone="error" title="Blocking" items={checks.errors} />
+        <MessageList tone="error" title="Advarsel" items={checks.errors} />
       )}
 
       {checks.warnings.length > 0 && (
