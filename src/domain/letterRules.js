@@ -6,6 +6,10 @@ import {
 } from "./calculations.js";
 import { createApprovedTextParts } from "./approvedTexts.js";
 import { formatKr, parseNorwegianDate } from "./format.js";
+import {
+  createLaterYearReview,
+  isLaterYearReview,
+} from "./laterYearTexts.js";
 
 const requiredFields = [
   ["EOyear", "EO-år"],
@@ -22,6 +26,7 @@ export function generateLetter(values) {
   if (errors.length > 0) {
     return {
       letterText: "",
+      letterBlocks: [],
       calculated: null,
       checks: buildChecks(values, null, errors, []),
       selectedParts: [],
@@ -29,6 +34,28 @@ export function generateLetter(values) {
   }
 
   const calculated = calculateValues(values);
+
+  if (isLaterYearReview(values)) {
+    const laterYearReview = createLaterYearReview(values, calculated);
+    const letterText = blocksToText(laterYearReview.blocks);
+    const warnings = buildWarnings(
+      values,
+      calculated,
+      laterYearReview.selectedKeys,
+    );
+
+    return {
+      letterText,
+      letterBlocks: laterYearReview.blocks,
+      calculated,
+      checks: buildChecks(values, calculated, errors, [
+        ...warnings,
+        ...laterYearReview.warnings,
+      ]),
+      selectedParts: laterYearReview.selectedKeys,
+    };
+  }
+
   const textParts = createApprovedTextParts(values, calculated);
   const selectedKeys = selectTextParts(values, calculated);
   const letterText = selectedKeys.map((key) => textParts[key]).join("\n\n");
@@ -36,6 +63,7 @@ export function generateLetter(values) {
 
   return {
     letterText,
+    letterBlocks: textToBlocks(letterText),
     calculated,
     checks: buildChecks(values, calculated, errors, warnings),
     selectedParts: selectedKeys,
@@ -43,6 +71,12 @@ export function generateLetter(values) {
 }
 
 export function selectTextParts(values, calculated = calculateValues(values)) {
+  if (isLaterYearReview(values)) {
+    return String(values.endDate ?? "").trim()
+      ? ["laterYearStoppedDuringYear"]
+      : ["laterYearWholeYear"];
+  }
+
   return [
     "intro",
     selectSection1(values, calculated),
@@ -101,8 +135,11 @@ function selectSection3(calculated) {
 
 function validateBlockingFields(values) {
   const errors = [];
+  const laterYearReview = isLaterYearReview(values);
 
-  for (const [field, label] of requiredFields) {
+  for (const [field, label] of requiredFields.filter(
+    ([field]) => field !== "endDate" || !laterYearReview,
+  )) {
     if (!String(values[field] ?? "").trim()) {
       errors.push(`${label} mangler.`);
     }
@@ -126,7 +163,7 @@ function validateBlockingFields(values) {
     try {
       parseNorwegianDate(values.revisionDate);
     } catch {
-      errors.push(`Revurderingsdato har ugyldig datoformat.`);
+      errors.push("Revurderingsdato har ugyldig datoformat.");
     }
   }
 
@@ -152,10 +189,21 @@ function buildWarnings(values, calculated, selectedKeys) {
 }
 
 function buildChecks(values, calculated, errors, warnings) {
-  const fieldChecks = requiredFields.map(([field, label]) => ({
-    label,
-    ok: Boolean(String(values[field] ?? "").trim()),
-  }));
+  const laterYearReview = calculated ? isLaterYearReview(values) : false;
+  const fieldChecks = requiredFields
+    .filter(([field]) => field !== "endDate" || !laterYearReview)
+    .map(([field, label]) => ({
+      label,
+      ok: Boolean(String(values[field] ?? "").trim()),
+    }));
+
+  if (laterYearReview) {
+    fieldChecks.push({
+      label: "Opphørsdato",
+      ok: true,
+      optional: true,
+    });
+  }
 
   if (String(values.revisionDate ?? "").trim()) {
     fieldChecks.push({
@@ -184,4 +232,16 @@ function buildChecks(values, calculated, errors, warnings) {
         ]
       : [],
   };
+}
+
+function blocksToText(blocks) {
+  return blocks
+    .map((block) => block.segments.map((segment) => segment.text).join(""))
+    .join("\n\n");
+}
+
+function textToBlocks(text) {
+  return text.split("\n\n").map((paragraph) => ({
+    segments: [{ text: paragraph }],
+  }));
 }
