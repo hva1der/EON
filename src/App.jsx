@@ -9,15 +9,19 @@ import {
 } from "lucide-react";
 import { defaultValues } from "./domain/defaultValues.js";
 import { generateLetter } from "./domain/letterRules.js";
-import { formatDateInput, formatNumbers, parseAmount } from "./domain/format.js";
+import {
+  formatDateInput,
+  formatNumbers,
+  parseAmount,
+} from "./domain/format.js";
 
 const storageKey = "eon-draft-v1";
 
 const caseFields = [
   ["EOyear", "EO-år", "number"],
   ["decisionDate", "Vedtaksdato", "text"],
-  ["eDate", "Fra", "text"],
-  ["endDate", "Til", "text"],
+  ["eDate", "Virkningstidspunkt", "text"],
+  ["endDate", "Opphørsdato", "text"],
 ];
 
 const incomeFields = [
@@ -25,7 +29,7 @@ const incomeFields = [
   ["incomeBeforeEDate", "Inntekt før innvilgelse", "text"],
   ["incomeAfterEndDate", "Inntekt etter opphør", "text"],
   ["actualIncomeInAwardPeriod", "Faktisk inntekt i periode", "text"],
-  ["selfEmployedIncome", "Næringsinntekt helår", "text"],
+  ["selfEmployedIncome", "Næringsinntekt", "text"],
 ];
 
 const revisionFields = [
@@ -33,7 +37,9 @@ const revisionFields = [
   ["revisedIncome", "Revidert inntekt", "text"],
 ];
 
-const optionFields = [["carriedOverIncome", "Overført inntekt fra innvilgelse"]];
+const optionFields = [
+  ["carriedOverIncome", "Overført inntekt fra innvilgelse"],
+];
 
 export default function App() {
   const [values, setValues] = useState(() => loadDraft());
@@ -111,8 +117,8 @@ export default function App() {
         </div>
         <div className="shortcut-strip" aria-label="Keyboard shortcuts">
           <kbd>Alt+1</kbd> Input
-          <kbd>Alt+2</kbd> Preview
-          <kbd>Alt+3</kbd> Checks
+          <kbd>Alt+2</kbd> Forhåndsvisning
+          <kbd>Alt+3</kbd> Kontroll
         </div>
         <div className="topbar-actions">
           <button
@@ -131,7 +137,7 @@ export default function App() {
             disabled={!canCopy}
           >
             <Copy size={18} aria-hidden="true" />
-            {copyState === "copied" ? "Copied" : "Copy text"}
+            {copyState === "copied" ? "Kopiert" : "Kopier tekst"}
             <kbd>Ctrl+Enter</kbd>
           </button>
         </div>
@@ -139,14 +145,14 @@ export default function App() {
 
       <section className="workspace">
         <aside className="input-panel" ref={inputRef} aria-label="Input">
-          <PanelHeader title="Case details" />
+          <PanelHeader title="Vedtak" />
           <FieldGrid
             fields={caseFields}
             values={values}
             onChange={updateField}
           />
 
-          <PanelHeader title="Income" />
+          <PanelHeader title="Inntekt" />
           <FieldGrid
             fields={incomeFields}
             values={values}
@@ -154,7 +160,7 @@ export default function App() {
             amountFields
           />
 
-          <PanelHeader title="Revision" />
+          <PanelHeader title="Revurdering" />
           <FieldGrid
             fields={revisionFields}
             values={values}
@@ -179,9 +185,9 @@ export default function App() {
 
         <section className="preview-panel">
           <div className="panel-title-row">
-            <h1>Generated text</h1>
+            <h1>Forhåndsvisning</h1>
             <span className={result.checks.ready ? "status ok" : "status warn"}>
-              {result.checks.ready ? "Ready" : "Check"}
+              {result.checks.ready ? "Klar" : "Har mangler"}
             </span>
           </div>
           <div
@@ -213,7 +219,7 @@ export default function App() {
         <span>
           Status:{" "}
           <strong className={result.checks.ready ? "text-ok" : "text-warn"}>
-            {result.checks.ready ? "Ready" : "Needs review"}
+            {result.checks.ready ? "Klar" : "Needs review"}
           </strong>
         </span>
         <span>Draft saved locally</span>
@@ -280,14 +286,20 @@ function OptionGrid({ fields, values, onChange }) {
 
 function LetterPreview({ result }) {
   if (!result.letterText) {
-    return <p className="placeholder-text">Fill required fields to generate letter text.</p>;
+    return (
+      <p className="placeholder-text">
+        Fyll inn obligatoriske felt for å generere tekst.
+      </p>
+    );
   }
 
   return result.letterBlocks.map((block, blockIndex) => (
     <p key={blockIndex}>
       {block.segments.map((segment, segmentIndex) => (
         <span
-          className={segment.highlight ? `highlight-${segment.highlight}` : undefined}
+          className={
+            segment.highlight ? `highlight-${segment.highlight}` : undefined
+          }
           key={segmentIndex}
         >
           {segment.text}
@@ -301,7 +313,7 @@ function CalculatedPanel({ rows }) {
   return (
     <section className="side-section calculated-section">
       <div className="panel-title-row compact">
-        <h2>Calculated</h2>
+        <h2>Beregning</h2>
       </div>
       <dl className="value-list">
         {rows.length > 0 ? (
@@ -312,7 +324,7 @@ function CalculatedPanel({ rows }) {
             </div>
           ))
         ) : (
-          <p className="muted">Waiting for valid dates.</p>
+          <p className="muted">Avventer gyldig dato.</p>
         )}
       </dl>
     </section>
@@ -337,7 +349,10 @@ function ChecksPanel({ checks }) {
             ) : (
               <X size={15} aria-hidden="true" />
             )}
-            <span>{check.label}{check.optional ? " (optional)" : ""}</span>
+            <span>
+              {check.label}
+              {check.optional ? " (optional)" : ""}
+            </span>
           </li>
         ))}
       </ul>
