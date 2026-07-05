@@ -1,20 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check, Copy, RotateCcw, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Printer,
+  RotateCcw,
+  X,
+} from "lucide-react";
 import { defaultValues } from "./domain/defaultValues.js";
 import { generateLetter } from "./domain/letterRules.js";
-import {
-  formatDateInput,
-  formatNumbers,
-  parseAmount,
-} from "./domain/format.js";
+import { formatDateInput, formatNumbers, parseAmount } from "./domain/format.js";
 
 const storageKey = "eon-draft-v1";
 
 const caseFields = [
   ["EOyear", "EO-år", "number"],
   ["decisionDate", "Vedtaksdato", "text"],
-  ["eDate", "Virkningstidspunkt", "text"],
-  ["endDate", "Opphørsdato", "text"],
+  ["eDate", "Fra", "text"],
+  ["endDate", "Til", "text"],
 ];
 
 const incomeFields = [
@@ -22,13 +25,15 @@ const incomeFields = [
   ["incomeBeforeEDate", "Inntekt før innvilgelse", "text"],
   ["incomeAfterEndDate", "Inntekt etter opphør", "text"],
   ["actualIncomeInAwardPeriod", "Faktisk inntekt i periode", "text"],
-  ["selfEmployedIncome", "Næringsinntekt", "text"],
+  ["selfEmployedIncome", "Næringsinntekt helår", "text"],
 ];
 
 const revisionFields = [
   ["revisionDate", "Revurderingsdato", "text"],
   ["revisedIncome", "Revidert inntekt", "text"],
 ];
+
+const optionFields = [["carriedOverIncome", "Overført inntekt fra innvilgelse"]];
 
 export default function App() {
   const [values, setValues] = useState(() => loadDraft());
@@ -80,6 +85,11 @@ export default function App() {
     setCopyState("idle");
   }
 
+  function printLetter() {
+    if (!canCopy) return;
+    window.print();
+  }
+
   async function copyLetter() {
     if (!canCopy) return;
 
@@ -101,31 +111,42 @@ export default function App() {
         </div>
         <div className="shortcut-strip" aria-label="Keyboard shortcuts">
           <kbd>Alt+1</kbd> Input
-          <kbd>Alt+2</kbd> Forhåndsvisning
-          <kbd>Alt+3</kbd> Kontroll
+          <kbd>Alt+2</kbd> Preview
+          <kbd>Alt+3</kbd> Checks
         </div>
-        <button
-          className="copy-button"
-          type="button"
-          onClick={copyLetter}
-          disabled={!canCopy}
-        >
-          <Copy size={18} aria-hidden="true" />
-          {copyState === "copied" ? "Kopiert" : "Kopier tekst"}
-          <kbd>Ctrl+Enter</kbd>
-        </button>
+        <div className="topbar-actions">
+          <button
+            className="print-button"
+            type="button"
+            onClick={printLetter}
+            disabled={!canCopy}
+          >
+            <Printer size={18} aria-hidden="true" />
+            Print
+          </button>
+          <button
+            className="copy-button"
+            type="button"
+            onClick={copyLetter}
+            disabled={!canCopy}
+          >
+            <Copy size={18} aria-hidden="true" />
+            {copyState === "copied" ? "Copied" : "Copy text"}
+            <kbd>Ctrl+Enter</kbd>
+          </button>
+        </div>
       </header>
 
       <section className="workspace">
         <aside className="input-panel" ref={inputRef} aria-label="Input">
-          <PanelHeader title="Vedtak" />
+          <PanelHeader title="Case details" />
           <FieldGrid
             fields={caseFields}
             values={values}
             onChange={updateField}
           />
 
-          <PanelHeader title="Inntekt" />
+          <PanelHeader title="Income" />
           <FieldGrid
             fields={incomeFields}
             values={values}
@@ -133,12 +154,19 @@ export default function App() {
             amountFields
           />
 
-          <PanelHeader title="Revurdering" />
+          <PanelHeader title="Revision" />
           <FieldGrid
             fields={revisionFields}
             values={values}
             onChange={updateField}
             amountFields={["revisedIncome"]}
+          />
+
+          <PanelHeader title="Options" />
+          <OptionGrid
+            fields={optionFields}
+            values={values}
+            onChange={updateField}
           />
 
           <div className="actions-row">
@@ -151,23 +179,22 @@ export default function App() {
 
         <section className="preview-panel">
           <div className="panel-title-row">
-            <h1>Forhåndsvisning</h1>
+            <h1>Generated text</h1>
             <span className={result.checks.ready ? "status ok" : "status warn"}>
-              {result.checks.ready ? "Klar" : "Har mangler"}
+              {result.checks.ready ? "Ready" : "Check"}
             </span>
           </div>
-          <pre
+          <div
             className="letter-preview"
             ref={previewRef}
             tabIndex={-1}
             aria-label="Generated letter text"
           >
-            {result.letterText ||
-              "Fyll inn obligatoriske felt for å generere tekst"}
-          </pre>
+            <LetterPreview result={result} />
+          </div>
           <div className="preview-footer">
-            <span>{wordCount(result.letterText)} ord</span>
-            <span>For testing: {result.selectedParts.join(", ") || "-"}</span>
+            <span>{wordCount(result.letterText)} words</span>
+            <span>Parts: {result.selectedParts.join(", ") || "-"}</span>
           </div>
         </section>
 
@@ -234,11 +261,47 @@ function FieldGrid({ fields, values, onChange, amountFields = false }) {
   );
 }
 
+function OptionGrid({ fields, values, onChange }) {
+  return (
+    <div className="field-grid">
+      {fields.map(([field, label]) => (
+        <label className="field-row checkbox-row" key={field}>
+          <span>{label}</span>
+          <input
+            type="checkbox"
+            checked={Boolean(values[field])}
+            onChange={(event) => onChange(field, event.target.checked)}
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function LetterPreview({ result }) {
+  if (!result.letterText) {
+    return <p className="placeholder-text">Fill required fields to generate letter text.</p>;
+  }
+
+  return result.letterBlocks.map((block, blockIndex) => (
+    <p key={blockIndex}>
+      {block.segments.map((segment, segmentIndex) => (
+        <span
+          className={segment.highlight ? `highlight-${segment.highlight}` : undefined}
+          key={segmentIndex}
+        >
+          {segment.text}
+        </span>
+      ))}
+    </p>
+  ));
+}
+
 function CalculatedPanel({ rows }) {
   return (
     <section className="side-section calculated-section">
       <div className="panel-title-row compact">
-        <h2>Beregninger</h2>
+        <h2>Calculated</h2>
       </div>
       <dl className="value-list">
         {rows.length > 0 ? (
@@ -249,7 +312,7 @@ function CalculatedPanel({ rows }) {
             </div>
           ))
         ) : (
-          <p className="muted">Det mangler gyldig vedtaksinfo</p>
+          <p className="muted">Waiting for valid dates.</p>
         )}
       </dl>
     </section>
@@ -260,9 +323,9 @@ function ChecksPanel({ checks }) {
   return (
     <section className="side-section">
       <div className="panel-title-row compact">
-        <h2>Kontroll</h2>
+        <h2>Checks</h2>
         <span className={checks.ready ? "status ok" : "status warn"}>
-          {checks.ready ? "Klart" : "Har mangler"}
+          {checks.ready ? "Ready" : "Review"}
         </span>
       </div>
 
@@ -272,15 +335,15 @@ function ChecksPanel({ checks }) {
             {check.ok ? (
               <Check size={15} aria-hidden="true" />
             ) : (
-              <X size={15} aria-hidden="true" color="red" />
+              <X size={15} aria-hidden="true" />
             )}
-            <span>{check.label}</span>
+            <span>{check.label}{check.optional ? " (optional)" : ""}</span>
           </li>
         ))}
       </ul>
 
       {checks.errors.length > 0 && (
-        <MessageList tone="error" title="Advarsel" items={checks.errors} />
+        <MessageList tone="error" title="Blocking" items={checks.errors} />
       )}
 
       {checks.warnings.length > 0 && (

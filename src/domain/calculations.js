@@ -13,6 +13,8 @@ export function findAwardLength(eDate, endDate) {
 }
 
 export function isAwardFullYear(year, eDate, endDate) {
+  if (!String(endDate ?? "").trim()) return false;
+
   const start = dateParts(eDate);
   const end = dateParts(endDate);
 
@@ -32,12 +34,17 @@ export function startsAfterYearStart(year, eDate) {
 }
 
 export function endsBeforeYearEnd(year, endDate) {
+  if (!String(endDate ?? "").trim()) return false;
+
   const end = dateParts(endDate);
   return end.year === Number(year) && (end.month < 11 || end.day < 31);
 }
 
 export function calculateValues(values) {
-  const awardLength = findAwardLength(values.eDate, values.endDate);
+  const effectiveEndDate = String(values.endDate ?? "").trim()
+    ? values.endDate
+    : `3112${values.EOyear}`;
+  const awardLength = findAwardLength(values.eDate, effectiveEndDate);
   const originalExpectedIncome = parseAmount(values.originalExpectedIncome);
   const incomeBeforeEDate = parseAmount(values.incomeBeforeEDate);
   const incomeAfterEndDate = parseAmount(values.incomeAfterEndDate);

@@ -121,6 +121,16 @@ kbd {
   justify-content: center;
 }
 
+.topbar-actions {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.print-button {
+  min-width: 92px;
+}
+
 .copy-button {
   background: var(--accent-strong);
   color: #fff;
@@ -235,6 +245,13 @@ kbd {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
+.checkbox-row input {
+  height: 18px;
+  justify-self: start;
+  margin-left: 8px;
+  width: 18px;
+}
+
 .actions-row {
   display: flex;
   justify-content: flex-end;
@@ -267,7 +284,25 @@ kbd {
   margin: 0;
   overflow: auto;
   padding: 22px 26px;
+}
+
+.letter-preview p {
+  margin: 0 0 1em;
   white-space: pre-wrap;
+}
+
+.letter-preview p:last-child {
+  margin-bottom: 0;
+}
+
+.placeholder-text {
+  color: var(--muted);
+  margin: 0;
+}
+
+.highlight-unapproved {
+  color: var(--error);
+  font-weight: 700;
 }
 
 .letter-preview:focus,
@@ -391,5 +426,59 @@ kbd {
 
   .preview-panel {
     min-height: 480px;
+  }
+}
+
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .topbar,
+  .input-panel,
+  .control-panel,
+  .preview-footer,
+  .bottombar {
+    display: none;
+  }
+
+  .app-shell,
+  .workspace,
+  .preview-panel {
+    display: block;
+  }
+
+  .workspace {
+    padding: 0;
+  }
+
+  .preview-panel {
+    border: 0;
+  }
+
+  .panel-title-row {
+    border: 0;
+    padding: 0 0 14px;
+  }
+
+  .panel-title-row h1 {
+    font-size: 16px;
+  }
+
+  .panel-title-row .status {
+    display: none;
+  }
+
+  .letter-preview {
+    font-size: 12pt;
+    line-height: 1.45;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .highlight-unapproved {
+    color: #b42318 !important;
+    font-weight: 700;
   }
 }
