@@ -19,3 +19,26 @@ Use `old-eon/` as the first draft reference for the workflow and domain logic. K
 - Add golden-output tests comparing saved manually drafted letters against app output for the same variables.
 - Preserve draft state where practical so accidental navigation does not lose work.
 - Treat the concept images as intent, not specification; refine toward actual caseworker speed as the app becomes real.
+
+# Git workflow
+
+These restrictions apply only when the destination repository is owned by
+`hva1der`.
+
+Before pushing, inspect the remote destination:
+
+    git remote -v
+
+If the relevant remote belongs to `hva1der`:
+
+- Never commit while checked out on `main`.
+- Never push directly to `main`.
+- Never force-push to `main`.
+- Never merge a pull request.
+- Begin each task from an up-to-date `main`.
+- Create a new feature or fix branch for each task.
+- Push the task branch and open a pull request targeting `main`.
+- Leave review, approval and merging to the repository owner.
+
+For repositories owned by the AI account, this workflow is not required unless
+the repository contains more specific instructions.
