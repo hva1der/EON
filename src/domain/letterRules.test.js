@@ -4,9 +4,20 @@ import { generateLetter, selectTextParts } from "./letterRules.js";
 import { unapprovedCentralTextWarning } from "./laterYearTexts.js";
 import { defaultBothBeforeAfterGolden } from "./goldenLetters/default-both-before-after.js";
 
+const bothBeforeAfterValues = {
+  ...defaultValues,
+  EOyear: "2025",
+  endDate: "311025",
+  originalExpectedIncome: "100000",
+  incomeBeforeEDate: "50000",
+  incomeAfterEndDate: "5000",
+  selfEmployedIncome: "11000",
+  actualIncomeInAwardPeriod: "73000",
+};
+
 describe("letter selection", () => {
-  it("selects both-before-and-after sections from the default values", () => {
-    expect(selectTextParts(defaultValues)).toEqual([
+  it("selects both-before-and-after sections from matching case values", () => {
+    expect(selectTextParts(bothBeforeAfterValues)).toEqual([
       "intro",
       "section1E",
       "section2D",
@@ -17,7 +28,7 @@ describe("letter selection", () => {
   it("uses revision text when a revision date is entered", () => {
     expect(
       selectTextParts({
-        ...defaultValues,
+        ...bothBeforeAfterValues,
         endDate: "311225",
         incomeAfterEndDate: "0",
         revisionDate: "180926",
@@ -28,7 +39,7 @@ describe("letter selection", () => {
 
   it("warns when revision date exists without revised income", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...bothBeforeAfterValues,
       revisionDate: "180926",
       revisedIncome: "",
     });
@@ -59,6 +70,7 @@ describe("letter selection", () => {
     expect(result.letterText).toContain(
       "har mottatt stønaden gjennom hele 2025",
     );
+    expect(result.calculated.awardLength).toBe(12);
     expect(result.checks.errors).not.toContain("Opphørsdato mangler.");
   });
 
@@ -73,6 +85,7 @@ describe("letter selection", () => {
     expect(result.letterText).toContain(
       "Din omstillingsstønad ble opphørt fra 1. september 2025.",
     );
+    expect(result.calculated.awardLength).toBe(8);
   });
 
   it("omits carried-over sentence when carriedOverIncome is false", () => {
@@ -104,11 +117,69 @@ describe("letter selection", () => {
       ),
     ).toBe(true);
   });
+
+  it("blocks years and effective dates before 2024", () => {
+    const result = generateLetter({
+      ...bothBeforeAfterValues,
+      EOyear: "2023",
+      eDate: "311223",
+    });
+
+    expect(result.letterText).toBe("");
+    expect(result.checks.errors).toContain("EO-år kan ikke være før 2024.");
+    expect(result.checks.errors).toContain(
+      "Virkningstidspunkt kan ikke være før 01.01.2024.",
+    );
+  });
+
+  it("allows a blank termination date and uses the EO-year end", () => {
+    const result = generateLetter({
+      ...bothBeforeAfterValues,
+      eDate: "010125",
+      endDate: "",
+      incomeAfterEndDate: "5000",
+    });
+
+    expect(result.checks.errors).not.toContain("Opphørsdato mangler.");
+    expect(result.calculated.awardLength).toBe(12);
+    expect(result.calculated.incomeAfterEndDate).toBe(0);
+    expect(result.selectedParts).toContain("section1C");
+  });
+
+  it("requires a termination date to be within the EO year and at month end", () => {
+    const outsideYear = generateLetter({
+      ...bothBeforeAfterValues,
+      endDate: "311226",
+    });
+    const midMonth = generateLetter({
+      ...bothBeforeAfterValues,
+      endDate: "151025",
+    });
+
+    expect(outsideYear.checks.errors).toContain(
+      "Opphørsdato må være innenfor EO-året.",
+    );
+    expect(midMonth.checks.errors).toContain(
+      "Opphørsdato må være siste dag i måneden.",
+    );
+  });
+
+  it("blocks output until post-termination income is reviewed after a date change", () => {
+    const result = generateLetter({
+      ...bothBeforeAfterValues,
+      incomeAfterEndDateNeedsReview: true,
+    });
+
+    expect(result.letterText).toBe("");
+    expect(result.checks.errors).toContain(
+      "Opphørsdato er endret. Inntekt etter opphør må kontrolleres på nytt.",
+    );
+  });
 });
 
 describe("golden output", () => {
-  it("matches the saved manually drafted letter for default variables", () => {
-    expect(generateLetter(defaultValues).letterText).toBe(
+  it("matches the saved manually drafted letter for the fixture variables", () => {
+    expect(generateLetter(bothBeforeAfterValues).letterText).toBe(
       defaultBothBeforeAfterGolden,
     );
   });

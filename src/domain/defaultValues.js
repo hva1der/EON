@@ -1,14 +1,20 @@
-export const defaultValues = {
-  EOyear: "2025",
-  decisionDate: "160625",
-  eDate: "010525",
-  endDate: "311025",
-  originalExpectedIncome: "100000",
-  incomeBeforeEDate: "50000",
-  incomeAfterEndDate: "5000",
-  selfEmployedIncome: "11000",
-  actualIncomeInAwardPeriod: "73000",
-  revisionDate: "",
-  revisedIncome: "",
-  carriedOverIncome: true,
-};
+export function createDefaultValues(currentDate = new Date()) {
+  return {
+    EOyear: String(Math.max(2024, currentDate.getFullYear() - 1)),
+    decisionDate: "160625",
+    eDate: "010525",
+    endDate: "",
+    originalExpectedIncome: "0",
+    incomeBeforeEDate: "0",
+    incomeAfterEndDate: "0",
+    selfEmployedIncome: "0",
+    actualIncomeInAwardPeriod: "0",
+    revisionDate: "",
+    revisedIncome: "",
+    carriedOverIncome: true,
+    incomeAfterEndDateBasis: "",
+    incomeAfterEndDateNeedsReview: false,
+  };
+}
+
+export const defaultValues = createDefaultValues();

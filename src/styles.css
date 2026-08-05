@@ -127,10 +127,6 @@ kbd {
   gap: 8px;
 }
 
-.print-button {
-  min-width: 92px;
-}
-
 .copy-button {
   background: var(--accent-strong);
   color: #fff;
@@ -245,11 +241,53 @@ kbd {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
+.field-row.disabled-row {
+  background: #eef0f2;
+}
+
+.field-row.disabled-row span,
+.field-row input:disabled {
+  color: #8a9099;
+}
+
+.field-row input:disabled {
+  background: #eef0f2;
+  cursor: not-allowed;
+}
+
+.field-row.error-row {
+  background: var(--error-bg);
+  box-shadow: inset 3px 0 0 var(--error);
+}
+
+.field-row.error-row span,
+.field-row.error-row input {
+  color: var(--error);
+}
+
+.field-row.error-row input {
+  background: var(--error-bg);
+}
+
 .checkbox-row input {
   height: 18px;
   justify-self: start;
   margin-left: 8px;
   width: 18px;
+}
+
+.compact-option {
+  min-height: 32px;
+}
+
+.compact-option span {
+  font-size: 12px;
+  padding-block: 5px;
+}
+
+.checkbox-row.compact-option input {
+  height: 15px;
+  width: 15px;
 }
 
 .actions-row {
@@ -426,59 +464,5 @@ kbd {
 
   .preview-panel {
     min-height: 480px;
-  }
-}
-
-
-@media print {
-  body {
-    background: #fff;
-  }
-
-  .topbar,
-  .input-panel,
-  .control-panel,
-  .preview-footer,
-  .bottombar {
-    display: none;
-  }
-
-  .app-shell,
-  .workspace,
-  .preview-panel {
-    display: block;
-  }
-
-  .workspace {
-    padding: 0;
-  }
-
-  .preview-panel {
-    border: 0;
-  }
-
-  .panel-title-row {
-    border: 0;
-    padding: 0 0 14px;
-  }
-
-  .panel-title-row h1 {
-    font-size: 16px;
-  }
-
-  .panel-title-row .status {
-    display: none;
-  }
-
-  .letter-preview {
-    font-size: 12pt;
-    line-height: 1.45;
-    overflow: visible;
-    padding: 0;
-  }
-
-  .highlight-unapproved {
-    color: #b42318 !important;
-    font-weight: 700;
   }
 }

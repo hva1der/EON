@@ -2,6 +2,11 @@ import { formatDate, formatNumbers } from "./format.js";
 
 export function createApprovedTextParts(values, calculated) {
   const isFullYear = calculated.isFullYear ? "hele" : "deler av";
+  const formattedEndDate = formatDate(
+    String(values.endDate ?? "").trim()
+      ? values.endDate
+      : `3112${values.EOyear}`,
+  );
   const isRevisedIncomeGreater =
     calculated.revisedIncome > calculated.originalExpectedIncome && true;
 
@@ -14,11 +19,11 @@ export function createApprovedTextParts(values, calculated) {
 
     section1C: `Du har hatt omstillingsstønad i hele ${values.EOyear}. Omstillingsstønaden er en del av den pensjonsgivende årsinntekten. Det er kun omstillingsstønaden som er trukket ut av beregningen.`,
 
-    section1D: `Du har hatt omstillingsstønad i deler av ${values.EOyear}. Det vil si at vi trekker fra inntekt som du hadde etter stønaden opphørte. Vi har trukket fra ${formatNumbers(values.incomeAfterEndDate)} kroner for perioden ${formatDate(values.endDate).dayAfter} til 31. desember ${values.EOyear}, ettersom stønaden opphørte fra ${formatDate(values.endDate).dayAfter}.  
+    section1D: `Du har hatt omstillingsstønad i deler av ${values.EOyear}. Det vil si at vi trekker fra inntekt som du hadde etter stønaden opphørte. Vi har trukket fra ${formatNumbers(values.incomeAfterEndDate)} kroner for perioden ${formattedEndDate.dayAfter} til 31. desember ${values.EOyear}, ettersom stønaden opphørte fra ${formattedEndDate.dayAfter}.${"  "}
 
 Omstillingsstønaden er en del av den pensjonsgivende årsinntekten. Alt du har mottatt i omstillingsstønad i ${values.EOyear}, er derfor trukket ut av beregningen.  /FYLL UT OM DET ER ANNEN INNTEKT SOM OGSÅ ER TATT UT, SOM FØLGE AV TILSVAR FRA BRUKER ELLER ANNET.) `,
 
-    section1E: `Du har hatt omstillingsstønad i deler av ${values.EOyear}. I etteroppgjøret trekker vi fra inntekt som du hadde før stønaden ble innvilget, og etter stønaden opphørte. Vi har trukket fra ${formatNumbers(values.incomeBeforeEDate)} kroner for perioden før innvilgelse ${formatDate(values.eDate).date}, og ${formatNumbers(values.incomeAfterEndDate)} kroner for perioden etter stønaden opphørte ${formatDate(values.endDate).date}. Omstillingsstønad regnes som pensjonsgivende årsinntekt, og er derfor også trukket ut av beregningen. `,
+    section1E: `Du har hatt omstillingsstønad i deler av ${values.EOyear}. I etteroppgjøret trekker vi fra inntekt som du hadde før stønaden ble innvilget, og etter stønaden opphørte. Vi har trukket fra ${formatNumbers(values.incomeBeforeEDate)} kroner for perioden før innvilgelse ${formatDate(values.eDate).date}, og ${formatNumbers(values.incomeAfterEndDate)} kroner for perioden etter stønaden opphørte ${formattedEndDate.date}. Omstillingsstønad regnes som pensjonsgivende årsinntekt, og er derfor også trukket ut av beregningen. `,
 
     section1F: `Du har hatt omstillingsstønad i ${isFullYear} ${values.EOyear}. Det vil si at vi trekker fra inntekt som du hadde før du fikk innvilget stønaden.  
 
@@ -46,7 +51,7 @@ Beløpene rundes ned til nærmeste hele tusen. `,
 
     section2C: `Ved innvilgelse av omstillingsstønaden ble det lagt til grunn at du ikke hadde inntekt i ${values.EOyear}. Stønaden er derfor beregnet uten reduksjon for arbeidsinntekt i de månedene du har hatt rett til ytelsen. Dette fremgår i vedtak av ${formatDate(values.decisionDate).date}. Du har ikke hatt inntekt i denne perioden, og det ser derfor ut til at stønaden er riktig utbetalt. `,
 
-    section2D: `Stønaden er beregnet etter en forventet inntekt på ${formatNumbers(calculated.originalIncomeDeduction)} kroner i innvilget periode, fra ${formatDate(values.eDate).date} til ${formatDate(values.endDate).date}. Det er dette beløpet som sammenlignes med din faktiske inntekt for samme periode gjennom det årlige etteroppgjøret. Din faktiske inntekt i innvilget periode har vært ${formatNumbers(values.actualIncomeInAwardPeriod)} kroner. `,
+    section2D: `Stønaden er beregnet etter en forventet inntekt på ${formatNumbers(calculated.originalIncomeDeduction)} kroner i innvilget periode, fra ${formatDate(values.eDate).date} til ${formattedEndDate.date}. Det er dette beløpet som sammenlignes med din faktiske inntekt for samme periode gjennom det årlige etteroppgjøret. Din faktiske inntekt i innvilget periode har vært ${formatNumbers(values.actualIncomeInAwardPeriod)} kroner. `,
 
     section3A: `Hvis du har hatt andre inntekter som kan trekkes fra eller mener at opplysningene våre er feil, må du sende oss dokumentasjon på det innen tre uker. Dette kan for eksempel være feriepenger fra avsluttet arbeidsforhold, eller andre uforutsette etterbetalinger i stønadsperioden som er opptjent før du fikk innvilget stønad. Du kan lese mer om hvilke inntekter som skal være med i beregningen på nav.no/omstillingsstonad#etteroppgjor. `,
 

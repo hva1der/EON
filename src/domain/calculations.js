@@ -13,16 +13,15 @@ export function findAwardLength(eDate, endDate) {
 }
 
 export function isAwardFullYear(year, eDate, endDate) {
-  if (!String(endDate ?? "").trim()) return false;
-
-  const start = dateParts(eDate);
-  const end = dateParts(endDate);
+  const start = parseNorwegianDate(eDate);
+  const yearStart = new Date(Number(year), 0, 1);
+  const end = dateParts(
+    String(endDate ?? "").trim() ? endDate : `3112${year}`,
+  );
 
   return (
-    start.year === Number(year) &&
+    start <= yearStart &&
     end.year === Number(year) &&
-    start.month === 0 &&
-    start.day === 1 &&
     end.month === 11 &&
     end.day === 31
   );
@@ -41,13 +40,21 @@ export function endsBeforeYearEnd(year, endDate) {
 }
 
 export function calculateValues(values) {
-  const effectiveEndDate = String(values.endDate ?? "").trim()
+  const hasEndDate = Boolean(String(values.endDate ?? "").trim());
+  const yearStart = parseNorwegianDate(`0101${values.EOyear}`);
+  const enteredStart = parseNorwegianDate(values.eDate);
+  const effectiveStartDate = enteredStart < yearStart
+    ? `0101${values.EOyear}`
+    : values.eDate;
+  const effectiveEndDate = hasEndDate
     ? values.endDate
     : `3112${values.EOyear}`;
-  const awardLength = findAwardLength(values.eDate, effectiveEndDate);
+  const awardLength = findAwardLength(effectiveStartDate, effectiveEndDate);
   const originalExpectedIncome = parseAmount(values.originalExpectedIncome);
   const incomeBeforeEDate = parseAmount(values.incomeBeforeEDate);
-  const incomeAfterEndDate = parseAmount(values.incomeAfterEndDate);
+  const incomeAfterEndDate = hasEndDate
+    ? parseAmount(values.incomeAfterEndDate)
+    : 0;
   const selfEmployedIncome = parseAmount(values.selfEmployedIncome);
   const actualIncomeInAwardPeriod = parseAmount(
     values.actualIncomeInAwardPeriod,
