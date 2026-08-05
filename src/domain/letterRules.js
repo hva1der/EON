@@ -15,7 +15,6 @@ const requiredFields = [
   ["EOyear", "EO-år"],
   ["decisionDate", "Vedtaksdato"],
   ["eDate", "Virkningstidspunkt"],
-  ["endDate", "Opphørsdato"],
   ["originalExpectedIncome", "Forventet inntekt"],
   ["actualIncomeInAwardPeriod", "Faktisk inntekt"],
 ];
@@ -135,11 +134,14 @@ function selectSection3(calculated) {
 
 function validateBlockingFields(values) {
   const errors = [];
-  const laterYearReview = isLaterYearReview(values);
+  let parsedEDate = null;
+  let parsedEndDate = null;
 
-  for (const [field, label] of requiredFields.filter(
-    ([field]) => field !== "endDate" || !laterYearReview,
-  )) {
+  if (Number(values.EOyear) < 2024) {
+    errors.push("EO-år kan ikke være før 2024.");
+  }
+
+  for (const [field, label] of requiredFields) {
     if (!String(values[field] ?? "").trim()) {
       errors.push(`${label} mangler.`);
     }
@@ -152,11 +154,41 @@ function validateBlockingFields(values) {
   ]) {
     if (String(values[field] ?? "").trim()) {
       try {
-        parseNorwegianDate(values[field]);
+        const date = parseNorwegianDate(values[field]);
+        if (field === "eDate") parsedEDate = date;
+        if (field === "endDate") parsedEndDate = date;
+        if (field === "eDate" && date < new Date(2024, 0, 1)) {
+          errors.push("Virkningstidspunkt kan ikke være før 01.01.2024.");
+        }
       } catch {
         errors.push(`${label} har ugyldig datoformat.`);
       }
     }
+  }
+
+  if (parsedEndDate) {
+    if (parsedEndDate.getFullYear() !== Number(values.EOyear)) {
+      errors.push("Opphørsdato må være innenfor EO-året.");
+    }
+
+    const finalDayOfMonth = new Date(
+      parsedEndDate.getFullYear(),
+      parsedEndDate.getMonth() + 1,
+      0,
+    ).getDate();
+    if (parsedEndDate.getDate() !== finalDayOfMonth) {
+      errors.push("Opphørsdato må være siste dag i måneden.");
+    }
+
+    if (parsedEDate && parsedEndDate < parsedEDate) {
+      errors.push("Opphørsdato kan ikke være før virkningstidspunktet.");
+    }
+  }
+
+  if (values.incomeAfterEndDateNeedsReview) {
+    errors.push(
+      "Opphørsdato er endret. Inntekt etter opphør må kontrolleres på nytt.",
+    );
   }
 
   if (String(values.revisionDate ?? "").trim()) {
@@ -189,21 +221,16 @@ function buildWarnings(values, calculated, selectedKeys) {
 }
 
 function buildChecks(values, calculated, errors, warnings) {
-  const laterYearReview = calculated ? isLaterYearReview(values) : false;
-  const fieldChecks = requiredFields
-    .filter(([field]) => field !== "endDate" || !laterYearReview)
-    .map(([field, label]) => ({
-      label,
-      ok: Boolean(String(values[field] ?? "").trim()),
-    }));
+  const fieldChecks = requiredFields.map(([field, label]) => ({
+    label,
+    ok: Boolean(String(values[field] ?? "").trim()),
+  }));
 
-  if (laterYearReview) {
-    fieldChecks.push({
-      label: "Opphørsdato",
-      ok: true,
-      optional: true,
-    });
-  }
+  fieldChecks.splice(3, 0, {
+    label: "Opphørsdato",
+    ok: true,
+    optional: true,
+  });
 
   if (String(values.revisionDate ?? "").trim()) {
     fieldChecks.push({

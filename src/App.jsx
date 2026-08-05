@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   Check,
   Copy,
-  Printer,
   RotateCcw,
   X,
 } from "lucide-react";
@@ -11,6 +10,7 @@ import { defaultValues } from "./domain/defaultValues.js";
 import { generateLetter } from "./domain/letterRules.js";
 import {
   formatDateInput,
+  formatDateInputAtOrAfter,
   formatNumbers,
   parseAmount,
 } from "./domain/format.js";
@@ -38,15 +38,15 @@ const revisionFields = [
 ];
 
 const optionFields = [
-  ["carriedOverIncome", "Overført inntekt fra innvilgelse"],
+  ["carriedOverIncome", "Overført inntekt fra foregående år"],
 ];
 
 export default function App() {
   const [values, setValues] = useState(() => loadDraft());
   const [copyState, setCopyState] = useState("idle");
-  const inputRef = useRef(null);
-  const previewRef = useRef(null);
-  const checksRef = useRef(null);
+  const caseRef = useRef(null);
+  const incomeRef = useRef(null);
+  const revisionRef = useRef(null);
 
   const result = useMemo(() => generateLetter(values), [values]);
   const canCopy = Boolean(result.letterText);
@@ -64,17 +64,22 @@ export default function App() {
 
       if (event.altKey && event.key === "1") {
         event.preventDefault();
-        inputRef.current?.querySelector("input")?.focus();
+        caseRef.current?.querySelector("input")?.focus();
       }
 
       if (event.altKey && event.key === "2") {
         event.preventDefault();
-        previewRef.current?.focus();
+        incomeRef.current?.querySelector('input:not([type="checkbox"])')?.focus();
       }
 
       if (event.altKey && event.key === "3") {
         event.preventDefault();
-        checksRef.current?.focus();
+        revisionRef.current?.querySelector("input")?.focus();
+      }
+
+      if (event.altKey && event.key === "0") {
+        event.preventDefault();
+        resetDraft();
       }
     }
 
@@ -83,17 +88,49 @@ export default function App() {
   });
 
   function updateField(field, value) {
-    setValues((current) => ({ ...current, [field]: value }));
+    setValues((current) => ({
+      ...current,
+      [field]: value,
+      ...(field === "incomeAfterEndDate"
+        ? {
+            incomeAfterEndDateBasis: current.endDate,
+            incomeAfterEndDateNeedsReview: false,
+          }
+        : {}),
+    }));
+  }
+
+  function commitField(field, value) {
+    if (field !== "endDate") {
+      updateField(field, value);
+      return;
+    }
+
+    setValues((current) => {
+      if (!String(value ?? "").trim()) {
+        return {
+          ...current,
+          endDate: "",
+          incomeAfterEndDate: "0",
+          incomeAfterEndDateBasis: "",
+          incomeAfterEndDateNeedsReview: false,
+        };
+      }
+
+      const previousBasis = current.incomeAfterEndDateBasis;
+      return {
+        ...current,
+        endDate: value,
+        incomeAfterEndDateBasis: previousBasis || value,
+        incomeAfterEndDateNeedsReview:
+          Boolean(previousBasis) && previousBasis !== value,
+      };
+    });
   }
 
   function resetDraft() {
     setValues(defaultValues);
     setCopyState("idle");
-  }
-
-  function printLetter() {
-    if (!canCopy) return;
-    window.print();
   }
 
   async function copyLetter() {
@@ -116,20 +153,11 @@ export default function App() {
           <span className="template">Etteroppgjør</span>
         </div>
         <div className="shortcut-strip" aria-label="Keyboard shortcuts">
-          <kbd>Alt+1</kbd> Input
-          <kbd>Alt+2</kbd> Forhåndsvisning
-          <kbd>Alt+3</kbd> Kontroll
+          <kbd>Alt+1</kbd> Vedtak
+          <kbd>Alt+2</kbd> Inntekt
+          <kbd>Alt+3</kbd> Revurdering
         </div>
         <div className="topbar-actions">
-          <button
-            className="print-button"
-            type="button"
-            onClick={printLetter}
-            disabled={!canCopy}
-          >
-            <Printer size={18} aria-hidden="true" />
-            Print
-          </button>
           <button
             className="copy-button"
             type="button"
@@ -144,41 +172,55 @@ export default function App() {
       </header>
 
       <section className="workspace">
-        <aside className="input-panel" ref={inputRef} aria-label="Input">
-          <PanelHeader title="Vedtak" />
-          <FieldGrid
-            fields={caseFields}
-            values={values}
-            onChange={updateField}
-          />
+        <aside className="input-panel" aria-label="Input">
+          <section ref={caseRef}>
+            <PanelHeader title="Vedtak" />
+            <FieldGrid
+              fields={caseFields}
+              values={values}
+              onChange={updateField}
+              onCommit={commitField}
+            />
+          </section>
 
-          <PanelHeader title="Inntekt" />
-          <FieldGrid
-            fields={incomeFields}
-            values={values}
-            onChange={updateField}
-            amountFields
-          />
+          <section ref={incomeRef}>
+            <PanelHeader title="Inntekt" />
+            <FieldGrid
+              fields={incomeFields}
+              values={values}
+              onChange={updateField}
+              onCommit={commitField}
+              amountFields
+              options={Number(values.EOyear) !== 2024 ? optionFields : []}
+              disabledFields={
+                !String(values.endDate).trim()
+                  ? ["incomeAfterEndDate"]
+                  : []
+              }
+              errorFields={
+                values.incomeAfterEndDateNeedsReview
+                  ? ["incomeAfterEndDate"]
+                  : []
+              }
+            />
+          </section>
 
-          <PanelHeader title="Revurdering" />
-          <FieldGrid
-            fields={revisionFields}
-            values={values}
-            onChange={updateField}
-            amountFields={["revisedIncome"]}
-          />
-
-          <PanelHeader title="Options" />
-          <OptionGrid
-            fields={optionFields}
-            values={values}
-            onChange={updateField}
-          />
+          <section ref={revisionRef}>
+            <PanelHeader title="Revurdering" />
+            <FieldGrid
+              fields={revisionFields}
+              values={values}
+              onChange={updateField}
+              onCommit={commitField}
+              amountFields={["revisedIncome"]}
+            />
+          </section>
 
           <div className="actions-row">
             <button type="button" onClick={resetDraft}>
               <RotateCcw size={16} aria-hidden="true" />
               Reset
+              <kbd>Alt+0</kbd>
             </button>
           </div>
         </aside>
@@ -192,7 +234,6 @@ export default function App() {
           </div>
           <div
             className="letter-preview"
-            ref={previewRef}
             tabIndex={-1}
             aria-label="Generated letter text"
           >
@@ -206,7 +247,6 @@ export default function App() {
 
         <aside
           className="control-panel"
-          ref={checksRef}
           tabIndex={-1}
           aria-label="Checks and calculated values"
         >
@@ -233,7 +273,16 @@ function PanelHeader({ title }) {
   return <h2 className="section-heading">{title}</h2>;
 }
 
-function FieldGrid({ fields, values, onChange, amountFields = false }) {
+function FieldGrid({
+  fields,
+  values,
+  onChange,
+  onCommit = onChange,
+  amountFields = false,
+  options = [],
+  disabledFields = [],
+  errorFields = [],
+}) {
   const amountSet = Array.isArray(amountFields)
     ? new Set(amountFields)
     : amountFields
@@ -241,37 +290,37 @@ function FieldGrid({ fields, values, onChange, amountFields = false }) {
       : new Set();
 
   function onBlur(field) {
-    if (field.toLowerCase().includes("date") || field === "eDate") {
-      onChange(field, formatDateInput(values[field]));
+    let nextValue = values[field];
+
+    if (field === "EOyear") {
+      const year = Number.parseInt(values[field], 10);
+      if (Number.isFinite(year)) {
+        nextValue = String(Math.max(2024, year));
+      }
+    } else if (field === "eDate") {
+      nextValue = formatDateInputAtOrAfter(values[field], "01012024");
+    } else if (field.toLowerCase().includes("date")) {
+      nextValue = formatDateInput(values[field]);
     }
 
     if (amountSet.has(field)) {
-      onChange(field, formatNumbers(parseAmount(values[field])));
+      nextValue = formatNumbers(parseAmount(values[field]));
+    }
+
+    onCommit(field, nextValue);
+  }
+
+  function onFocus(field, event) {
+    const value = String(values[field] ?? "").trim();
+    if (amountSet.has(field) && value && parseAmount(value) === 0) {
+      event.currentTarget.select();
     }
   }
 
   return (
     <div className="field-grid">
-      {fields.map(([field, label, type]) => (
-        <label className="field-row" key={field}>
-          <span>{label}</span>
-          <input
-            type={type}
-            value={values[field]}
-            onChange={(event) => onChange(field, event.target.value)}
-            onBlur={() => onBlur(field)}
-          />
-        </label>
-      ))}
-    </div>
-  );
-}
-
-function OptionGrid({ fields, values, onChange }) {
-  return (
-    <div className="field-grid">
-      {fields.map(([field, label]) => (
-        <label className="field-row checkbox-row" key={field}>
+      {options.map(([field, label]) => (
+        <label className="field-row checkbox-row compact-option" key={field}>
           <span>{label}</span>
           <input
             type="checkbox"
@@ -280,6 +329,29 @@ function OptionGrid({ fields, values, onChange }) {
           />
         </label>
       ))}
+      {fields.map(([field, label, type]) => {
+        const disabled = disabledFields.includes(field);
+        const hasError = errorFields.includes(field);
+
+        return (
+          <label
+            className={`field-row${disabled ? " disabled-row" : ""}${hasError ? " error-row" : ""}`}
+            key={field}
+          >
+            <span>{label}</span>
+            <input
+              aria-invalid={hasError || undefined}
+              disabled={disabled}
+              type={type}
+              min={field === "EOyear" ? 2024 : undefined}
+              value={values[field]}
+              onChange={(event) => onChange(field, event.target.value)}
+              onBlur={() => onBlur(field)}
+              onFocus={(event) => onFocus(field, event)}
+            />
+          </label>
+        );
+      })}
     </div>
   );
 }
@@ -391,7 +463,17 @@ function wordCount(text) {
 function loadDraft() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    return { ...defaultValues, ...saved };
+    const draft = { ...defaultValues, ...saved };
+
+    if (
+      saved &&
+      !("incomeAfterEndDateBasis" in saved) &&
+      String(saved.endDate ?? "").trim()
+    ) {
+      draft.incomeAfterEndDateBasis = formatDateInput(saved.endDate);
+    }
+
+    return draft;
   } catch {
     return defaultValues;
   }

@@ -69,6 +69,18 @@ export function formatDateInput(value) {
   }
 }
 
+export function formatDateInputAtOrAfter(value, minimumValue) {
+  if (!String(value ?? "").trim()) return "";
+
+  try {
+    const date = parseNorwegianDate(value);
+    const minimumDate = parseNorwegianDate(minimumValue);
+    return formatDateInput(date < minimumDate ? minimumValue : value);
+  } catch {
+    return value;
+  }
+}
+
 export function parseAmount(value) {
   if (typeof value === "number") return Number.isFinite(value) ? value : 0;
 
