@@ -100,6 +100,59 @@ describe("letter selection", () => {
     expect(result.letterText).not.toContain("Denne inntekten er videreført");
   });
 
+  it("uses the unapproved carried-over notice with EO-year substitutions", () => {
+    const result = generateLetter({
+      ...defaultValues,
+      EOyear: "2025",
+      eDate: "010424",
+      endDate: "",
+      carriedOverIncome: true,
+    });
+    const carriedOverSegment = result.letterBlocks
+      .flatMap((block) => block.segments)
+      .find((segment) =>
+        segment.text.includes("Du har ikke opplyst om endret forventet inntekt"),
+      );
+
+    expect(result.letterText).toContain(
+      "Du har ikke opplyst om endret forventet inntekt for 2025. Vi har derfor videreført forventet inntekt som opplyst av deg for 2024.",
+    );
+    expect(carriedOverSegment?.highlight).toBe("unapproved");
+    expect(result.checks.warnings).toContain(unapprovedCentralTextWarning);
+  });
+
+  it("uses upward revision text in a later-year letter", () => {
+    const result = generateLetter({
+      ...defaultValues,
+      EOyear: "2025",
+      eDate: "010424",
+      endDate: "",
+      originalExpectedIncome: "82480",
+      revisionDate: "010425",
+      revisedIncome: "479700",
+    });
+
+    expect(result.letterText).toContain(
+      "Den forventede inntekten ble oppjustert til 479 700 kroner ved revurdering av 1. april 2025.",
+    );
+  });
+
+  it("uses downward revision text in a later-year letter", () => {
+    const result = generateLetter({
+      ...defaultValues,
+      EOyear: "2025",
+      eDate: "010424",
+      endDate: "",
+      originalExpectedIncome: "500000",
+      revisionDate: "010925",
+      revisedIncome: "400000",
+    });
+
+    expect(result.letterText).toContain(
+      "Den forventede inntekten ble nedjustert til 400 000 kroner ved revurdering av 1. september 2025.",
+    );
+  });
+
   it("marks unapproved later-year snippets for preview and warning", () => {
     const result = generateLetter({
       ...defaultValues,
