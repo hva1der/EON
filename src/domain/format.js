@@ -128,6 +128,10 @@ export function formatKr(value) {
   return `${formatNumbers(value)} kr`;
 }
 
+export function formatRoundedKr(value) {
+  return `${new Intl.NumberFormat("nb-NO").format(Math.round(parseAmount(value)))} kr`;
+}
+
 export function dateParts(value) {
   const date = parseNorwegianDate(value);
   return {

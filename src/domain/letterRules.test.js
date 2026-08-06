@@ -253,6 +253,31 @@ describe("letter selection", () => {
     );
   });
 
+  it("blocks effective dates after the EO year", () => {
+    const result = generateLetter({
+      ...bothBeforeAfterValues,
+      endDate: "",
+      eDate: "010126",
+    });
+
+    expect(result.letterText).toBe("");
+    expect(result.checks.errors).toContain(
+      "Virkningstidspunkt kan ikke være etter 31. desember i EO-året.",
+    );
+  });
+
+  it("rounds calculated summary values to whole kroner", () => {
+    const result = generateLetter({
+      ...bothBeforeAfterValues,
+      actualIncomeInAwardPeriod: "73000,6",
+    });
+
+    expect(result.checks.summary).toContainEqual([
+      "Faktisk inntekt",
+      "73 001 kr",
+    ]);
+  });
+
   it("allows a blank termination date and uses the EO-year end", () => {
     const result = generateLetter({
       ...bothBeforeAfterValues,

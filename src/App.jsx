@@ -7,6 +7,10 @@ import {
   X,
 } from "lucide-react";
 import { defaultValues } from "./domain/defaultValues.js";
+import {
+  hasNonDefaultFormValues,
+  resetFormForEOYear,
+} from "./domain/formState.js";
 import { generateLetter } from "./domain/letterRules.js";
 import { startsAfterYearStart } from "./domain/calculations.js";
 import { Tooltip } from "./components/Tooltip.jsx";
@@ -51,6 +55,9 @@ const optionFields = [
 export default function App() {
   const [values, setValues] = useState(() => loadDraft());
   const [copyState, setCopyState] = useState("idle");
+  const [pendingEOYearChange, setPendingEOYearChange] = useState(null);
+  const committedEOYearRef = useRef(values.EOyear);
+  const cancelEOYearButtonRef = useRef(null);
   const caseRef = useRef(null);
   const incomeRef = useRef(null);
   const revisionRef = useRef(null);
@@ -94,6 +101,22 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
+  useEffect(() => {
+    if (!pendingEOYearChange) return undefined;
+
+    cancelEOYearButtonRef.current?.focus();
+
+    function onModalKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        cancelEOYearChange();
+      }
+    }
+
+    window.addEventListener("keydown", onModalKeyDown);
+    return () => window.removeEventListener("keydown", onModalKeyDown);
+  }, [pendingEOYearChange]);
+
   function updateField(field, value) {
     setValues((current) => ({
       ...current,
@@ -108,7 +131,24 @@ export default function App() {
   }
 
   function commitField(field, value) {
-    if (field === "EOyear" || field === "eDate") {
+    if (field === "EOyear") {
+      const previousEOYear = committedEOYearRef.current;
+      setValues((current) => ({ ...current, EOyear: value }));
+
+      if (value === previousEOYear) return;
+
+      if (hasNonDefaultFormValues(values, defaultValues)) {
+        setPendingEOYearChange({
+          newEOYear: value,
+          previousEOYear,
+        });
+      } else {
+        committedEOYearRef.current = value;
+      }
+      return;
+    }
+
+    if (field === "eDate") {
       setValues((current) => {
         const nextValues = { ...current, [field]: value };
         return canEnterIncomeBefore(nextValues)
@@ -147,7 +187,39 @@ export default function App() {
 
   function resetDraft() {
     setValues(defaultValues);
+    committedEOYearRef.current = defaultValues.EOyear;
+    setPendingEOYearChange(null);
     setCopyState("idle");
+  }
+
+  function cancelEOYearChange() {
+    if (!pendingEOYearChange) return;
+
+    setValues((current) => ({
+      ...current,
+      EOyear: pendingEOYearChange.previousEOYear,
+    }));
+    committedEOYearRef.current = pendingEOYearChange.previousEOYear;
+    setPendingEOYearChange(null);
+  }
+
+  function confirmEOYearChange() {
+    if (!pendingEOYearChange) return;
+
+    setValues(
+      resetFormForEOYear(defaultValues, pendingEOYearChange.newEOYear),
+    );
+    committedEOYearRef.current = pendingEOYearChange.newEOYear;
+    setPendingEOYearChange(null);
+    setCopyState("idle");
+  }
+
+  function removeRevision() {
+    setValues((current) => ({
+      ...current,
+      revisedIncome: "",
+      revisionDate: "",
+    }));
   }
 
   async function copyLetter() {
@@ -227,6 +299,19 @@ export default function App() {
 
           <section ref={revisionRef}>
             <PanelHeader
+              action={
+                <button
+                  className="section-heading-action"
+                  disabled={
+                    !String(values.revisionDate).trim() &&
+                    !String(values.revisedIncome).trim()
+                  }
+                  onClick={removeRevision}
+                  type="button"
+                >
+                  Fjern revurdering
+                </button>
+              }
               title="Revurdering"
               helpText="Fyll kun ut dersom forventet inntekt er revurdert i løpet av etteroppgjørsåret"
             />
@@ -288,17 +373,26 @@ export default function App() {
         <span>Draft saved locally</span>
         <span>v0.1.0</span>
       </footer>
+
+      {pendingEOYearChange && (
+        <EOYearChangeModal
+          cancelButtonRef={cancelEOYearButtonRef}
+          onCancel={cancelEOYearChange}
+          onConfirm={confirmEOYearChange}
+        />
+      )}
     </main>
   );
 }
 
-function PanelHeader({ title, helpText }) {
+function PanelHeader({ action, title, helpText }) {
   return (
     <h2 className="section-heading">
       {title}
       {helpText && (
         <Tooltip content={helpText} triggerLabel={`Hjelp for ${title}`} />
       )}
+      {action && <span className="section-heading-actions">{action}</span>}
     </h2>
   );
 }
@@ -500,6 +594,41 @@ function MessageList({ tone, title, items }) {
           <li key={item}>{item}</li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function EOYearChangeModal({ cancelButtonRef, onCancel, onConfirm }) {
+  return (
+    <div className="modal-backdrop">
+      <section
+        aria-describedby="eoyear-change-description"
+        aria-labelledby="eoyear-change-title"
+        aria-modal="true"
+        className="confirmation-modal"
+        role="alertdialog"
+      >
+        <div className="confirmation-modal-heading">
+          <AlertTriangle size={19} aria-hidden="true" />
+          <h2 id="eoyear-change-title">Endre etteroppgjørsår?</h2>
+        </div>
+        <p id="eoyear-change-description">
+          Du har endret etteroppgjørsåret. Dette kan påvirke beregningen.
+          Bekreft at du vil nullstille skjemaet
+        </p>
+        <div className="confirmation-modal-actions">
+          <button onClick={onCancel} ref={cancelButtonRef} type="button">
+            Angre
+          </button>
+          <button
+            className="confirmation-modal-confirm"
+            onClick={onConfirm}
+            type="button"
+          >
+            Bekreft
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

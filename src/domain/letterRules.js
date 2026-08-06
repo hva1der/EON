@@ -5,7 +5,11 @@ import {
   startsAfterYearStart,
 } from "./calculations.js";
 import { createApprovedTextParts } from "./approvedTexts.js";
-import { formatKr, parseAmount, parseNorwegianDate } from "./format.js";
+import {
+  formatRoundedKr,
+  parseAmount,
+  parseNorwegianDate,
+} from "./format.js";
 import {
   createLaterYearReview,
   isLaterYearReview,
@@ -179,6 +183,14 @@ function validateBlockingFields(values) {
         if (field === "eDate" && date < new Date(2024, 0, 1)) {
           errors.push("Virkningstidspunkt kan ikke være før 01.01.2024.");
         }
+        if (
+          field === "eDate" &&
+          date > new Date(Number(values.EOyear), 11, 31)
+        ) {
+          errors.push(
+            "Virkningstidspunkt kan ikke være etter 31. desember i EO-året.",
+          );
+        }
       } catch {
         errors.push(`${label} har ugyldig datoformat.`);
       }
@@ -290,14 +302,23 @@ function buildChecks(values, calculated, errors, warnings) {
     summary: calculated
       ? [
           ["Periode", `${calculated.awardLength} mnd`],
-          ["Forventet inntekt", formatKr(calculated.originalExpectedIncome)],
-          ["Fratrekk før", formatKr(calculated.incomeBeforeEDate)],
-          ["Fratrekk etter", formatKr(calculated.incomeAfterEndDate)],
-          ["Inntekt i periode", formatKr(calculated.originalIncomeDeduction)],
-          ["Faktisk inntekt", formatKr(calculated.actualIncomeInAwardPeriod)],
+          [
+            "Forventet inntekt",
+            formatRoundedKr(calculated.originalExpectedIncome),
+          ],
+          ["Fratrekk før", formatRoundedKr(calculated.incomeBeforeEDate)],
+          ["Fratrekk etter", formatRoundedKr(calculated.incomeAfterEndDate)],
+          [
+            "Inntekt i periode",
+            formatRoundedKr(calculated.originalIncomeDeduction),
+          ],
+          [
+            "Faktisk inntekt",
+            formatRoundedKr(calculated.actualIncomeInAwardPeriod),
+          ],
           [
             "Næring i periode",
-            formatKr(calculated.selfEmployedIncomeInAwardPeriod),
+            formatRoundedKr(calculated.selfEmployedIncomeInAwardPeriod),
           ],
         ]
       : [],
