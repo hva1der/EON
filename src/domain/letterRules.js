@@ -16,14 +16,14 @@ const requiredFields = [
   ["decisionDate", "Vedtaksdato"],
   ["eDate", "Virkningstidspunkt"],
   ["originalExpectedIncome", "Forventet inntekt"],
-  ["actualIncomeInAwardPeriod", "Faktisk inntekt"],
+  ["actualIncomeInAwardPeriod", "Faktisk inntekt i innvilget periode"],
 ];
 
 const amountFields = [
   ["originalExpectedIncome", "Forventet inntekt"],
   ["incomeBeforeEDate", "Inntekt før innvilgelse"],
   ["incomeAfterEndDate", "Inntekt etter opphør"],
-  ["actualIncomeInAwardPeriod", "Faktisk inntekt"],
+  ["actualIncomeInAwardPeriod", "Faktisk inntekt i innvilget periode"],
   ["selfEmployedIncome", "Næringsinntekt"],
   ["revisedIncome", "Revidert inntekt"],
 ];

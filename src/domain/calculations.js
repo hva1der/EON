@@ -51,7 +51,13 @@ export function calculateValues(values) {
     : `3112${values.EOyear}`;
   const awardLength = findAwardLength(effectiveStartDate, effectiveEndDate);
   const originalExpectedIncome = parseAmount(values.originalExpectedIncome);
-  const incomeBeforeEDate = parseAmount(values.incomeBeforeEDate);
+  const hasIncomeBeforePeriod = startsAfterYearStart(
+    values.EOyear,
+    values.eDate,
+  );
+  const incomeBeforeEDate = hasIncomeBeforePeriod
+    ? parseAmount(values.incomeBeforeEDate)
+    : 0;
   const incomeAfterEndDate = hasEndDate
     ? parseAmount(values.incomeAfterEndDate)
     : 0;
@@ -76,7 +82,7 @@ export function calculateValues(values) {
     originalIncomeDeduction,
     selfEmployedIncomeInAwardPeriod,
     isFullYear: isAwardFullYear(values.EOyear, values.eDate, values.endDate),
-    hasIncomeBeforeStart: incomeBeforeEDate > 0,
+    hasIncomeBeforeStart: hasIncomeBeforePeriod && incomeBeforeEDate > 0,
     hasIncomeAfterEnd: incomeAfterEndDate > 0,
     hasSelfEmployedIncome: selfEmployedIncome > 0,
     hasRevisionDate: Boolean(String(values.revisionDate ?? "").trim()),

@@ -4,8 +4,14 @@ import { generateLetter, selectTextParts } from "./letterRules.js";
 import { unapprovedCentralTextWarning } from "./laterYearTexts.js";
 import { defaultBothBeforeAfterGolden } from "./goldenLetters/default-both-before-after.js";
 
-const bothBeforeAfterValues = {
+const validDefaultValues = {
   ...defaultValues,
+  decisionDate: "160625",
+  eDate: "010525",
+};
+
+const bothBeforeAfterValues = {
+  ...validDefaultValues,
   EOyear: "2025",
   endDate: "311025",
   originalExpectedIncome: "100000",
@@ -16,6 +22,14 @@ const bothBeforeAfterValues = {
 };
 
 describe("letter selection", () => {
+  it("blocks the blank default dates until they are entered", () => {
+    const result = generateLetter(defaultValues);
+
+    expect(result.letterText).toBe("");
+    expect(result.checks.errors).toContain("Vedtaksdato mangler.");
+    expect(result.checks.errors).toContain("Virkningstidspunkt mangler.");
+  });
+
   it("selects both-before-and-after sections from matching case values", () => {
     expect(selectTextParts(bothBeforeAfterValues)).toEqual([
       "intro",
@@ -71,7 +85,7 @@ describe("letter selection", () => {
 
     expect(result.letterText).toBe("");
     expect(result.checks.errors).toContain(
-      "Faktisk inntekt kan ikke være negativ.",
+      "Faktisk inntekt i innvilget periode kan ikke være negativ.",
     );
   });
 
@@ -105,7 +119,7 @@ describe("letter selection", () => {
 
   it("uses later-year whole-year text when EO year is after eDate year and endDate is blank", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010524",
       endDate: "",
@@ -115,7 +129,7 @@ describe("letter selection", () => {
 
     expect(
       selectTextParts({
-        ...defaultValues,
+        ...validDefaultValues,
         EOyear: "2025",
         eDate: "010524",
         endDate: "",
@@ -130,7 +144,7 @@ describe("letter selection", () => {
 
   it("uses day after endDate for later-year stopped text", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010524",
       endDate: "310825",
@@ -144,7 +158,7 @@ describe("letter selection", () => {
 
   it("omits carried-over sentence when carriedOverIncome is false", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010524",
       endDate: "",
@@ -156,7 +170,7 @@ describe("letter selection", () => {
 
   it("uses the unapproved carried-over notice with EO-year substitutions", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010424",
       endDate: "",
@@ -177,7 +191,7 @@ describe("letter selection", () => {
 
   it("uses upward revision text in a later-year letter", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010424",
       endDate: "",
@@ -193,7 +207,7 @@ describe("letter selection", () => {
 
   it("uses downward revision text in a later-year letter", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010424",
       endDate: "",
@@ -209,7 +223,7 @@ describe("letter selection", () => {
 
   it("marks unapproved later-year snippets for preview and warning", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010524",
       endDate: "310825",
@@ -249,6 +263,7 @@ describe("letter selection", () => {
 
     expect(result.checks.errors).not.toContain("Opphørsdato mangler.");
     expect(result.calculated.awardLength).toBe(12);
+    expect(result.calculated.incomeBeforeEDate).toBe(0);
     expect(result.calculated.incomeAfterEndDate).toBe(0);
     expect(result.selectedParts).toContain("section1C");
   });

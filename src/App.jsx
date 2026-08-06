@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { defaultValues } from "./domain/defaultValues.js";
 import { generateLetter } from "./domain/letterRules.js";
+import { startsAfterYearStart } from "./domain/calculations.js";
 import {
   formatDateInput,
   formatDateInputAtOrAfter,
@@ -29,7 +30,11 @@ const incomeFields = [
   ["originalExpectedIncome", "Forventet årsinntekt", "text"],
   ["incomeBeforeEDate", "Inntekt før innvilgelse", "text"],
   ["incomeAfterEndDate", "Inntekt etter opphør", "text"],
-  ["actualIncomeInAwardPeriod", "Faktisk inntekt i periode", "text"],
+  [
+    "actualIncomeInAwardPeriod",
+    "Faktisk inntekt i innvilget periode",
+    "text",
+  ],
   ["selfEmployedIncome", "Næringsinntekt", "text"],
 ];
 
@@ -102,6 +107,16 @@ export default function App() {
   }
 
   function commitField(field, value) {
+    if (field === "EOyear" || field === "eDate") {
+      setValues((current) => {
+        const nextValues = { ...current, [field]: value };
+        return canEnterIncomeBefore(nextValues)
+          ? nextValues
+          : { ...nextValues, incomeBeforeEDate: "0" };
+      });
+      return;
+    }
+
     if (field !== "endDate") {
       updateField(field, value);
       return;
@@ -193,11 +208,14 @@ export default function App() {
               onCommit={commitField}
               amountFields
               options={Number(values.EOyear) !== 2024 ? optionFields : []}
-              disabledFields={
-                !String(values.endDate).trim()
+              disabledFields={[
+                ...(!canEnterIncomeBefore(values)
+                  ? ["incomeBeforeEDate"]
+                  : []),
+                ...(!String(values.endDate).trim()
                   ? ["incomeAfterEndDate"]
-                  : []
-              }
+                  : []),
+              ]}
               errorFields={
                 values.incomeAfterEndDateNeedsReview
                   ? ["incomeAfterEndDate"]
@@ -207,7 +225,10 @@ export default function App() {
           </section>
 
           <section ref={revisionRef}>
-            <PanelHeader title="Revurdering" />
+            <PanelHeader
+              title="Revurdering"
+              helpText="Fyll kun ut dersom forventet inntekt er revurdert i løpet av etteroppgjørsåret"
+            />
             <FieldGrid
               fields={revisionFields}
               values={values}
@@ -270,8 +291,22 @@ export default function App() {
   );
 }
 
-function PanelHeader({ title }) {
-  return <h2 className="section-heading">{title}</h2>;
+function PanelHeader({ title, helpText }) {
+  return (
+    <h2 className="section-heading">
+      {title}
+      {helpText && (
+        <span
+          aria-label={helpText}
+          className="help-tooltip"
+          tabIndex={0}
+          title={helpText}
+        >
+          ?
+        </span>
+      )}
+    </h2>
+  );
 }
 
 function FieldGrid({
@@ -484,8 +519,20 @@ function loadDraft() {
       draft.incomeAfterEndDateBasis = formatDateInput(saved.endDate);
     }
 
+    if (!canEnterIncomeBefore(draft)) {
+      draft.incomeBeforeEDate = "0";
+    }
+
     return draft;
   } catch {
     return defaultValues;
+  }
+}
+
+function canEnterIncomeBefore(values) {
+  try {
+    return startsAfterYearStart(values.EOyear, values.eDate);
+  } catch {
+    return false;
   }
 }
