@@ -31,7 +31,7 @@ describe("letter selection", () => {
         ...bothBeforeAfterValues,
         endDate: "311225",
         incomeAfterEndDate: "0",
-        revisionDate: "180926",
+        revisionDate: "010925",
         revisedIncome: "83000",
       }),
     ).toContain("section2B");
@@ -40,7 +40,7 @@ describe("letter selection", () => {
   it("blocks when revision date exists without revised income", () => {
     const result = generateLetter({
       ...bothBeforeAfterValues,
-      revisionDate: "180926",
+      revisionDate: "010925",
       revisedIncome: "",
     });
 
@@ -72,6 +72,34 @@ describe("letter selection", () => {
     expect(result.letterText).toBe("");
     expect(result.checks.errors).toContain(
       "Faktisk inntekt kan ikke være negativ.",
+    );
+  });
+
+  it("enforces revision-date boundaries", () => {
+    const beforeEffectiveDate = generateLetter({
+      ...bothBeforeAfterValues,
+      revisionDate: "010425",
+      revisedIncome: "83000",
+    });
+    const notFirstOfMonth = generateLetter({
+      ...bothBeforeAfterValues,
+      revisionDate: "150625",
+      revisedIncome: "83000",
+    });
+    const afterEOYear = generateLetter({
+      ...bothBeforeAfterValues,
+      revisionDate: "010126",
+      revisedIncome: "83000",
+    });
+
+    expect(beforeEffectiveDate.checks.errors).toContain(
+      "Revurderingsdato kan ikke være før virkningstidspunktet.",
+    );
+    expect(notFirstOfMonth.checks.errors).toContain(
+      "Revurderingsdato må være første dag i måneden.",
+    );
+    expect(afterEOYear.checks.errors).toContain(
+      "Revurderingsdato kan ikke være etter 31. desember i EO-året.",
     );
   });
 

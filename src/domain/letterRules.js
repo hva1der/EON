@@ -145,6 +145,7 @@ function validateBlockingFields(values) {
   const errors = [];
   let parsedEDate = null;
   let parsedEndDate = null;
+  let parsedRevisionDate = null;
 
   if (Number(values.EOyear) < 2024) {
     errors.push("EO-år kan ikke være før 2024.");
@@ -211,9 +212,28 @@ function validateBlockingFields(values) {
 
   if (String(values.revisionDate ?? "").trim()) {
     try {
-      parseNorwegianDate(values.revisionDate);
+      parsedRevisionDate = parseNorwegianDate(values.revisionDate);
     } catch {
       errors.push("Revurderingsdato har ugyldig datoformat.");
+    }
+  }
+
+  if (parsedRevisionDate) {
+    if (parsedEDate && parsedRevisionDate < parsedEDate) {
+      errors.push(
+        "Revurderingsdato kan ikke være før virkningstidspunktet.",
+      );
+    }
+
+    if (parsedRevisionDate.getDate() !== 1) {
+      errors.push("Revurderingsdato må være første dag i måneden.");
+    }
+
+    const finalDayOfEOYear = new Date(Number(values.EOyear), 11, 31);
+    if (parsedRevisionDate > finalDayOfEOYear) {
+      errors.push(
+        "Revurderingsdato kan ikke være etter 31. desember i EO-året.",
+      );
     }
   }
 
