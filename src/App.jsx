@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Check,
@@ -9,6 +9,7 @@ import {
 import { defaultValues } from "./domain/defaultValues.js";
 import { generateLetter } from "./domain/letterRules.js";
 import { startsAfterYearStart } from "./domain/calculations.js";
+import { Tooltip } from "./components/Tooltip.jsx";
 import {
   formatDateInput,
   formatDateInputAtOrAfter,
@@ -292,33 +293,11 @@ export default function App() {
 }
 
 function PanelHeader({ title, helpText }) {
-  const [isHelpOpen, setIsHelpOpen] = useState(false);
-  const helpId = useId();
-
   return (
     <h2 className="section-heading">
       {title}
       {helpText && (
-        <span
-          className={`help-tooltip${isHelpOpen ? " open" : ""}`}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") setIsHelpOpen(false);
-          }}
-        >
-          <button
-            aria-controls={helpId}
-            aria-expanded={isHelpOpen}
-            aria-label={`Hjelp for ${title}`}
-            className="help-tooltip-trigger"
-            onClick={() => setIsHelpOpen((current) => !current)}
-            type="button"
-          >
-            ?
-          </button>
-          <span className="help-tooltip-popover" id={helpId} role="tooltip">
-            {helpText}
-          </span>
-        </span>
+        <Tooltip content={helpText} triggerLabel={`Hjelp for ${title}`} />
       )}
     </h2>
   );

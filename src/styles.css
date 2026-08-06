@@ -247,10 +247,8 @@ kbd {
   z-index: 20;
 }
 
-.help-tooltip:hover .help-tooltip-popover,
 .help-tooltip.open .help-tooltip-popover {
   opacity: 1;
-  pointer-events: auto;
   transform: translateY(0);
   visibility: visible;
 }
