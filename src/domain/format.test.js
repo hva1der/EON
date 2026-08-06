@@ -4,6 +4,7 @@ import {
   formatDateInput,
   formatDateInputAtOrAfter,
   formatNumbers,
+  formatRoundedKr,
   parseAmount,
 } from "./format.js";
 import { findAwardLength, isAwardFullYear } from "./calculations.js";
@@ -37,6 +38,11 @@ describe("format helpers", () => {
     expect(parseAmount("1.234,50")).toBe(1234.5);
     expect(parseAmount("−1 234,50")).toBe(-1234.5);
     expect(formatNumbers("100000")).toBe("100 000");
+  });
+
+  it("rounds calculated currency displays to whole kroner", () => {
+    expect(formatRoundedKr("1.234,4")).toBe("1 234 kr");
+    expect(formatRoundedKr("1.234,6")).toBe("1 235 kr");
   });
 });
 

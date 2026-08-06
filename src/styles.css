@@ -253,6 +253,28 @@ kbd {
   visibility: visible;
 }
 
+.section-heading-actions {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+.section-heading-action {
+  background: transparent;
+  border-color: var(--soft-line);
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 600;
+  min-height: 25px;
+  padding: 3px 7px;
+}
+
+.section-heading-action:not(:disabled):hover {
+  background: #eef0f2;
+  border-color: var(--line);
+  color: var(--text);
+}
+
 .panel-title-row {
   align-items: center;
   display: flex;
@@ -529,6 +551,59 @@ kbd {
 
 .text-warn {
   color: var(--warn);
+}
+
+.modal-backdrop {
+  align-items: center;
+  background: rgba(17, 19, 23, 0.42);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 20px;
+  position: fixed;
+  z-index: 100;
+}
+
+.confirmation-modal {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  box-shadow: 0 18px 48px rgba(17, 19, 23, 0.24);
+  max-width: 460px;
+  padding: 18px;
+  width: 100%;
+}
+
+.confirmation-modal-heading {
+  align-items: center;
+  border-bottom: 1px solid var(--soft-line);
+  color: var(--warn);
+  display: flex;
+  gap: 9px;
+  padding-bottom: 10px;
+}
+
+.confirmation-modal-heading h2 {
+  color: var(--text);
+  font-size: 18px;
+  margin: 0;
+}
+
+.confirmation-modal p {
+  line-height: 1.5;
+  margin: 16px 0;
+}
+
+.confirmation-modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.confirmation-modal-confirm {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #fff;
+  font-weight: 700;
 }
 
 @media (max-width: 1100px) {

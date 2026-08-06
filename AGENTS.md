@@ -20,6 +20,10 @@ Use `old-eon/` as the first draft reference for the workflow and domain logic. K
 - Preserve draft state where practical so accidental navigation does not lose work.
 - Treat the concept images as intent, not specification; refine toward actual caseworker speed as the app becomes real.
 
+## Pull request readiness
+
+Before opening any pull request, review the `Known limitations` section of `README.md`. If the proposed changes appear to affect or resolve a listed limitation, or if changes elsewhere may make that section inaccurate, pause and ask the user to confirm the limitation's status and any required README update before opening the pull request.
+
 # Git workflow
 
 These restrictions apply only when the destination repository is owned by
