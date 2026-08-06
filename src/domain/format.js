@@ -1,5 +1,15 @@
 export function normalizeDateInput(value) {
-  return String(value ?? "").replace(/[./\-\s]/g, "");
+  const input = String(value ?? "").trim();
+  const separatedDate = input.match(
+    /^(\d{1,2})[./-](\d{1,2})[./-](\d{2}|\d{4})$/,
+  );
+
+  if (separatedDate) {
+    const [, day, month, year] = separatedDate;
+    return `${day.padStart(2, "0")}${month.padStart(2, "0")}${year}`;
+  }
+
+  return input.replace(/[./\-\s]/g, "");
 }
 
 export function parseNorwegianDate(value) {
@@ -84,15 +94,30 @@ export function formatDateInputAtOrAfter(value, minimumValue) {
 export function parseAmount(value) {
   if (typeof value === "number") return Number.isFinite(value) ? value : 0;
 
-  const normalized = String(value ?? "")
+  const compact = String(value ?? "")
     .replace(/\s/g, "")
     .replace(/kr/gi, "")
-    .replace(",", ".");
+    .replace("−", "-");
 
-  if (!normalized) return 0;
+  if (!compact) return 0;
 
-  const parsed = Number.parseFloat(normalized);
+  const commaParts = compact.split(",");
+  if (commaParts.length > 2) return 0;
+
+  const wholeKroner = commaParts[0].replace(/\./g, "");
+  const normalized =
+    commaParts.length === 2
+      ? `${wholeKroner}.${commaParts[1]}`
+      : wholeKroner;
+
+  if (!/^[+-]?\d+(?:\.\d+)?$/.test(normalized)) return 0;
+
+  const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function isNegativeAmountInput(value) {
+  return /[-−]/.test(String(value ?? ""));
 }
 
 export function formatNumbers(value) {

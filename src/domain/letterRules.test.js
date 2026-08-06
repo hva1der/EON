@@ -4,8 +4,14 @@ import { generateLetter, selectTextParts } from "./letterRules.js";
 import { unapprovedCentralTextWarning } from "./laterYearTexts.js";
 import { defaultBothBeforeAfterGolden } from "./goldenLetters/default-both-before-after.js";
 
-const bothBeforeAfterValues = {
+const validDefaultValues = {
   ...defaultValues,
+  decisionDate: "160625",
+  eDate: "010525",
+};
+
+const bothBeforeAfterValues = {
+  ...validDefaultValues,
   EOyear: "2025",
   endDate: "311025",
   originalExpectedIncome: "100000",
@@ -16,6 +22,14 @@ const bothBeforeAfterValues = {
 };
 
 describe("letter selection", () => {
+  it("blocks the blank default dates until they are entered", () => {
+    const result = generateLetter(defaultValues);
+
+    expect(result.letterText).toBe("");
+    expect(result.checks.errors).toContain("Vedtaksdato mangler.");
+    expect(result.checks.errors).toContain("Virkningstidspunkt mangler.");
+  });
+
   it("selects both-before-and-after sections from matching case values", () => {
     expect(selectTextParts(bothBeforeAfterValues)).toEqual([
       "intro",
@@ -31,27 +45,81 @@ describe("letter selection", () => {
         ...bothBeforeAfterValues,
         endDate: "311225",
         incomeAfterEndDate: "0",
-        revisionDate: "180926",
+        revisionDate: "010925",
         revisedIncome: "83000",
       }),
     ).toContain("section2B");
   });
 
-  it("warns when revision date exists without revised income", () => {
+  it("blocks when revision date exists without revised income", () => {
     const result = generateLetter({
       ...bothBeforeAfterValues,
-      revisionDate: "180926",
+      revisionDate: "010925",
       revisedIncome: "",
     });
 
-    expect(result.checks.warnings).toContain(
+    expect(result.letterText).toBe("");
+    expect(result.checks.errors).toContain(
       "Revurderingsdato er fylt ut. Revidert inntekt må fylles ut.",
+    );
+  });
+
+  it("blocks revised income without a revision date instead of crashing", () => {
+    const result = generateLetter({
+      ...bothBeforeAfterValues,
+      revisionDate: "",
+      revisedIncome: "83000",
+    });
+
+    expect(result.letterText).toBe("");
+    expect(result.checks.errors).toContain(
+      "Revidert inntekt er fylt ut. Revurderingsdato må fylles ut.",
+    );
+  });
+
+  it("blocks negative income values", () => {
+    const result = generateLetter({
+      ...bothBeforeAfterValues,
+      actualIncomeInAwardPeriod: "-1000",
+    });
+
+    expect(result.letterText).toBe("");
+    expect(result.checks.errors).toContain(
+      "Faktisk inntekt i innvilget periode kan ikke være negativ.",
+    );
+  });
+
+  it("enforces revision-date boundaries", () => {
+    const beforeEffectiveDate = generateLetter({
+      ...bothBeforeAfterValues,
+      revisionDate: "010425",
+      revisedIncome: "83000",
+    });
+    const notFirstOfMonth = generateLetter({
+      ...bothBeforeAfterValues,
+      revisionDate: "150625",
+      revisedIncome: "83000",
+    });
+    const afterEOYear = generateLetter({
+      ...bothBeforeAfterValues,
+      revisionDate: "010126",
+      revisedIncome: "83000",
+    });
+
+    expect(beforeEffectiveDate.checks.errors).toContain(
+      "Revurderingsdato kan ikke være før virkningstidspunktet.",
+    );
+    expect(notFirstOfMonth.checks.errors).toContain(
+      "Revurderingsdato må være første dag i måneden.",
+    );
+    expect(afterEOYear.checks.errors).toContain(
+      "Revurderingsdato kan ikke være etter 31. desember i EO-året.",
     );
   });
 
   it("uses later-year whole-year text when EO year is after eDate year and endDate is blank", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010524",
       endDate: "",
@@ -61,7 +129,7 @@ describe("letter selection", () => {
 
     expect(
       selectTextParts({
-        ...defaultValues,
+        ...validDefaultValues,
         EOyear: "2025",
         eDate: "010524",
         endDate: "",
@@ -76,7 +144,7 @@ describe("letter selection", () => {
 
   it("uses day after endDate for later-year stopped text", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010524",
       endDate: "310825",
@@ -90,7 +158,7 @@ describe("letter selection", () => {
 
   it("omits carried-over sentence when carriedOverIncome is false", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010524",
       endDate: "",
@@ -102,7 +170,7 @@ describe("letter selection", () => {
 
   it("uses the unapproved carried-over notice with EO-year substitutions", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010424",
       endDate: "",
@@ -123,7 +191,7 @@ describe("letter selection", () => {
 
   it("uses upward revision text in a later-year letter", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010424",
       endDate: "",
@@ -139,7 +207,7 @@ describe("letter selection", () => {
 
   it("uses downward revision text in a later-year letter", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010424",
       endDate: "",
@@ -155,7 +223,7 @@ describe("letter selection", () => {
 
   it("marks unapproved later-year snippets for preview and warning", () => {
     const result = generateLetter({
-      ...defaultValues,
+      ...validDefaultValues,
       EOyear: "2025",
       eDate: "010524",
       endDate: "310825",
@@ -195,6 +263,7 @@ describe("letter selection", () => {
 
     expect(result.checks.errors).not.toContain("Opphørsdato mangler.");
     expect(result.calculated.awardLength).toBe(12);
+    expect(result.calculated.incomeBeforeEDate).toBe(0);
     expect(result.calculated.incomeAfterEndDate).toBe(0);
     expect(result.selectedParts).toContain("section1C");
   });

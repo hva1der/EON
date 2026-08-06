@@ -1,8 +1,8 @@
 export function createDefaultValues(currentDate = new Date()) {
   return {
     EOyear: String(Math.max(2024, currentDate.getFullYear() - 1)),
-    decisionDate: "160625",
-    eDate: "010525",
+    decisionDate: "",
+    eDate: "",
     endDate: "",
     originalExpectedIncome: "0",
     incomeBeforeEDate: "0",

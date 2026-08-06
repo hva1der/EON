@@ -5,7 +5,7 @@ import {
   startsAfterYearStart,
 } from "./calculations.js";
 import { createApprovedTextParts } from "./approvedTexts.js";
-import { formatKr, parseNorwegianDate } from "./format.js";
+import { formatKr, parseAmount, parseNorwegianDate } from "./format.js";
 import {
   createLaterYearReview,
   isLaterYearReview,
@@ -16,7 +16,16 @@ const requiredFields = [
   ["decisionDate", "Vedtaksdato"],
   ["eDate", "Virkningstidspunkt"],
   ["originalExpectedIncome", "Forventet inntekt"],
-  ["actualIncomeInAwardPeriod", "Faktisk inntekt"],
+  ["actualIncomeInAwardPeriod", "Faktisk inntekt i innvilget periode"],
+];
+
+const amountFields = [
+  ["originalExpectedIncome", "Forventet inntekt"],
+  ["incomeBeforeEDate", "Inntekt før innvilgelse"],
+  ["incomeAfterEndDate", "Inntekt etter opphør"],
+  ["actualIncomeInAwardPeriod", "Faktisk inntekt i innvilget periode"],
+  ["selfEmployedIncome", "Næringsinntekt"],
+  ["revisedIncome", "Revidert inntekt"],
 ];
 
 export function generateLetter(values) {
@@ -136,6 +145,7 @@ function validateBlockingFields(values) {
   const errors = [];
   let parsedEDate = null;
   let parsedEndDate = null;
+  let parsedRevisionDate = null;
 
   if (Number(values.EOyear) < 2024) {
     errors.push("EO-år kan ikke være før 2024.");
@@ -144,6 +154,15 @@ function validateBlockingFields(values) {
   for (const [field, label] of requiredFields) {
     if (!String(values[field] ?? "").trim()) {
       errors.push(`${label} mangler.`);
+    }
+  }
+
+  for (const [field, label] of amountFields) {
+    if (
+      String(values[field] ?? "").trim() &&
+      parseAmount(values[field]) < 0
+    ) {
+      errors.push(`${label} kan ikke være negativ.`);
     }
   }
 
@@ -193,10 +212,40 @@ function validateBlockingFields(values) {
 
   if (String(values.revisionDate ?? "").trim()) {
     try {
-      parseNorwegianDate(values.revisionDate);
+      parsedRevisionDate = parseNorwegianDate(values.revisionDate);
     } catch {
       errors.push("Revurderingsdato har ugyldig datoformat.");
     }
+  }
+
+  if (parsedRevisionDate) {
+    if (parsedEDate && parsedRevisionDate < parsedEDate) {
+      errors.push(
+        "Revurderingsdato kan ikke være før virkningstidspunktet.",
+      );
+    }
+
+    if (parsedRevisionDate.getDate() !== 1) {
+      errors.push("Revurderingsdato må være første dag i måneden.");
+    }
+
+    const finalDayOfEOYear = new Date(Number(values.EOyear), 11, 31);
+    if (parsedRevisionDate > finalDayOfEOYear) {
+      errors.push(
+        "Revurderingsdato kan ikke være etter 31. desember i EO-året.",
+      );
+    }
+  }
+
+  const hasRevisionDate = Boolean(String(values.revisionDate ?? "").trim());
+  const hasRevisedIncome = Boolean(String(values.revisedIncome ?? "").trim());
+
+  if (hasRevisionDate && !hasRevisedIncome) {
+    errors.push("Revurderingsdato er fylt ut. Revidert inntekt må fylles ut.");
+  }
+
+  if (hasRevisedIncome && !hasRevisionDate) {
+    errors.push("Revidert inntekt er fylt ut. Revurderingsdato må fylles ut.");
   }
 
   return errors;
@@ -204,12 +253,6 @@ function validateBlockingFields(values) {
 
 function buildWarnings(values, calculated, selectedKeys) {
   const warnings = [];
-
-  if (calculated.hasRevisionDate && !calculated.hasRevisedIncome) {
-    warnings.push(
-      "Revurderingsdato er fylt ut. Revidert inntekt må fylles ut.",
-    );
-  }
 
   if (selectedKeys.includes("section1D")) {
     warnings.push(

@@ -7,9 +7,11 @@ describe("default values", () => {
     expect(createDefaultValues(new Date(2024, 0, 1)).EOyear).toBe("2024");
   });
 
-  it("starts optional dates blank and income amounts at zero", () => {
+  it("starts date inputs blank and income amounts at zero", () => {
     const values = createDefaultValues(new Date(2026, 0, 1));
 
+    expect(values.decisionDate).toBe("");
+    expect(values.eDate).toBe("");
     expect(values.endDate).toBe("");
     expect(values.originalExpectedIncome).toBe("0");
     expect(values.incomeBeforeEDate).toBe("0");
