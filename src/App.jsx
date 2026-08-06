@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Check,
@@ -292,17 +292,32 @@ export default function App() {
 }
 
 function PanelHeader({ title, helpText }) {
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const helpId = useId();
+
   return (
     <h2 className="section-heading">
       {title}
       {helpText && (
         <span
-          aria-label={helpText}
-          className="help-tooltip"
-          tabIndex={0}
-          title={helpText}
+          className={`help-tooltip${isHelpOpen ? " open" : ""}`}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setIsHelpOpen(false);
+          }}
         >
-          ?
+          <button
+            aria-controls={helpId}
+            aria-expanded={isHelpOpen}
+            aria-label={`Hjelp for ${title}`}
+            className="help-tooltip-trigger"
+            onClick={() => setIsHelpOpen((current) => !current)}
+            type="button"
+          >
+            ?
+          </button>
+          <span className="help-tooltip-popover" id={helpId} role="tooltip">
+            {helpText}
+          </span>
         </span>
       )}
     </h2>
@@ -463,9 +478,17 @@ function ChecksPanel({ checks }) {
         {checks.fieldChecks.map((check) => (
           <li key={check.label}>
             {check.ok ? (
-              <Check size={15} aria-hidden="true" />
+              <Check
+                className="check-icon ok"
+                size={15}
+                aria-hidden="true"
+              />
             ) : (
-              <X size={15} aria-hidden="true" />
+              <X
+                className="check-icon error"
+                size={15}
+                aria-hidden="true"
+              />
             )}
             <span>
               {check.label}

@@ -183,26 +183,76 @@ kbd {
   gap: 7px;
   margin: 0 0 8px;
   padding: 8px 0;
+  position: relative;
 }
 
 .help-tooltip {
+  display: inline-flex;
+}
+
+.help-tooltip-trigger {
   align-items: center;
-  border: 1px solid var(--muted);
+  background: #eef0f2;
+  border: 1px solid var(--soft-line);
   border-radius: 50%;
-  color: var(--muted);
-  cursor: help;
+  color: var(--accent-strong);
   display: inline-flex;
   font-family: var(--font);
   font-size: 11px;
+  font-weight: 800;
   height: 17px;
   justify-content: center;
   line-height: 1;
+  min-height: 17px;
+  padding: 0;
   width: 17px;
 }
 
-.help-tooltip:focus {
+.help-tooltip-trigger:hover,
+.help-tooltip-trigger[aria-expanded="true"] {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #fff;
+}
+
+.help-tooltip-trigger:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.help-tooltip-popover {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 4px;
+  box-shadow: 0 10px 24px rgba(17, 19, 23, 0.16);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  left: 0;
+  line-height: 1.45;
+  opacity: 0;
+  padding: 10px 12px;
+  pointer-events: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  transform: translateY(-4px);
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease,
+    visibility 120ms ease;
+  visibility: hidden;
+  width: min(280px, 100%);
+  z-index: 20;
+}
+
+.help-tooltip:hover .help-tooltip-popover,
+.help-tooltip.open .help-tooltip-popover {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+  visibility: visible;
 }
 
 .panel-title-row {
@@ -426,10 +476,18 @@ kbd {
   padding: 7px 0;
 }
 
-.check-list svg {
+.check-list .check-icon {
+  flex: 0 0 auto;
+}
+
+.check-list .check-icon.ok {
   background: var(--ok-bg);
   color: var(--ok);
-  flex: 0 0 auto;
+}
+
+.check-list .check-icon.error {
+  background: var(--error-bg);
+  color: var(--error);
 }
 
 .message-list {
