@@ -78,7 +78,7 @@ export default function App() {
 
       if (event.altKey && event.key === "1") {
         event.preventDefault();
-        caseRef.current?.querySelector("input")?.focus();
+        focusEOYear();
       }
 
       if (event.altKey && event.key === "2") {
@@ -190,6 +190,11 @@ export default function App() {
     committedEOYearRef.current = defaultValues.EOyear;
     setPendingEOYearChange(null);
     setCopyState("idle");
+    requestAnimationFrame(focusEOYear);
+  }
+
+  function focusEOYear() {
+    caseRef.current?.querySelector("input")?.focus();
   }
 
   function cancelEOYearChange() {
