@@ -68,6 +68,7 @@ function createStoppedDuringYearBlocks(values, calculated) {
           `For ${values.EOyear} ble det lagt til grunn en forventet pensjonsgivende inntekt på ${formatNumbers(values.originalExpectedIncome)} kroner.`,
         ),
         ...carriedOverSegments(values),
+        ...revisionSegments(values, calculated),
       ],
     },
     block(
@@ -94,7 +95,11 @@ function createWholeYearIntro(values, calculated) {
       : `Ved innvilgelse av omstillingsstønad ble det lagt til grunn en forventet pensjonsgivende inntekt på ${formatNumbers(values.originalExpectedIncome)} kroner for ${yearOfEDate}.`;
 
   return {
-    segments: [text(intro), ...carriedOverSegments(values)],
+    segments: [
+      text(intro),
+      ...carriedOverSegments(values),
+      ...revisionSegments(values, calculated),
+    ],
   };
 }
 
@@ -189,12 +194,24 @@ function createResultBlock(values, calculated, stoppedDuringYear) {
 function carriedOverSegments(values) {
   if (!values.carriedOverIncome) return [];
 
-  const yearOfEDate = dateParts(values.eDate).year;
-  const decisionOrRevisionDate = values.revisionDate || values.decisionDate;
+  return [
+    highlighted(
+      ` Du har ikke opplyst om endret forventet inntekt for ${values.EOyear}. Vi har derfor videreført forventet inntekt som opplyst av deg for ${Number(values.EOyear) - 1}.`,
+    ),
+  ];
+}
+
+function revisionSegments(values, calculated) {
+  if (!calculated.hasRevisionDate || !calculated.hasRevisedIncome) return [];
+
+  const direction =
+    calculated.revisedIncome > calculated.originalExpectedIncome
+      ? "oppjustert"
+      : "nedjustert";
 
   return [
     text(
-      ` Denne inntekten er videreført fra ${yearOfEDate}, se vedtak av ${formatDate(decisionOrRevisionDate).date}.`,
+      ` Den forventede inntekten ble ${direction} til ${formatNumbers(values.revisedIncome)} kroner ved revurdering av ${formatDate(values.revisionDate).date}.`,
     ),
   ];
 }
