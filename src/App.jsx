@@ -12,6 +12,7 @@ import {
   formatDateInput,
   formatDateInputAtOrAfter,
   formatNumbers,
+  isNegativeAmountInput,
   parseAmount,
 } from "./domain/format.js";
 
@@ -342,10 +343,20 @@ function FieldGrid({
             <input
               aria-invalid={hasError || undefined}
               disabled={disabled}
+              inputMode={amountSet.has(field) ? "decimal" : undefined}
               type={type}
               min={field === "EOyear" ? 2024 : undefined}
               value={values[field]}
-              onChange={(event) => onChange(field, event.target.value)}
+              onChange={(event) => {
+                const nextValue = event.target.value;
+                if (
+                  amountSet.has(field) &&
+                  isNegativeAmountInput(nextValue)
+                ) {
+                  return;
+                }
+                onChange(field, nextValue);
+              }}
               onBlur={() => onBlur(field)}
               onFocus={(event) => onFocus(field, event)}
             />

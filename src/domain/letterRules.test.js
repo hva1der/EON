@@ -37,15 +37,41 @@ describe("letter selection", () => {
     ).toContain("section2B");
   });
 
-  it("warns when revision date exists without revised income", () => {
+  it("blocks when revision date exists without revised income", () => {
     const result = generateLetter({
       ...bothBeforeAfterValues,
       revisionDate: "180926",
       revisedIncome: "",
     });
 
-    expect(result.checks.warnings).toContain(
+    expect(result.letterText).toBe("");
+    expect(result.checks.errors).toContain(
       "Revurderingsdato er fylt ut. Revidert inntekt må fylles ut.",
+    );
+  });
+
+  it("blocks revised income without a revision date instead of crashing", () => {
+    const result = generateLetter({
+      ...bothBeforeAfterValues,
+      revisionDate: "",
+      revisedIncome: "83000",
+    });
+
+    expect(result.letterText).toBe("");
+    expect(result.checks.errors).toContain(
+      "Revidert inntekt er fylt ut. Revurderingsdato må fylles ut.",
+    );
+  });
+
+  it("blocks negative income values", () => {
+    const result = generateLetter({
+      ...bothBeforeAfterValues,
+      actualIncomeInAwardPeriod: "-1000",
+    });
+
+    expect(result.letterText).toBe("");
+    expect(result.checks.errors).toContain(
+      "Faktisk inntekt kan ikke være negativ.",
     );
   });
 

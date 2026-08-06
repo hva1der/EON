@@ -21,6 +21,11 @@ describe("format helpers", () => {
     expect(formatDateInput("160625")).toBe("16.06.2025");
   });
 
+  it("accepts slash dates without leading zeroes", () => {
+    expect(formatDateInput("1/5/25")).toBe("01.05.2025");
+    expect(formatDateInput("1/5/2025")).toBe("01.05.2025");
+  });
+
   it("clamps input dates to a minimum date", () => {
     expect(formatDateInputAtOrAfter("311223", "010124")).toBe("01.01.2024");
     expect(formatDateInputAtOrAfter("020124", "010124")).toBe("02.01.2024");
@@ -28,6 +33,9 @@ describe("format helpers", () => {
 
   it("parses and formats Norwegian amount input", () => {
     expect(parseAmount("100 000,50 kr")).toBe(100000.5);
+    expect(parseAmount("12.345")).toBe(12345);
+    expect(parseAmount("1.234,50")).toBe(1234.5);
+    expect(parseAmount("−1 234,50")).toBe(-1234.5);
     expect(formatNumbers("100000")).toBe("100 000");
   });
 });

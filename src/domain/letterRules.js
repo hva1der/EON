@@ -5,7 +5,7 @@ import {
   startsAfterYearStart,
 } from "./calculations.js";
 import { createApprovedTextParts } from "./approvedTexts.js";
-import { formatKr, parseNorwegianDate } from "./format.js";
+import { formatKr, parseAmount, parseNorwegianDate } from "./format.js";
 import {
   createLaterYearReview,
   isLaterYearReview,
@@ -17,6 +17,15 @@ const requiredFields = [
   ["eDate", "Virkningstidspunkt"],
   ["originalExpectedIncome", "Forventet inntekt"],
   ["actualIncomeInAwardPeriod", "Faktisk inntekt"],
+];
+
+const amountFields = [
+  ["originalExpectedIncome", "Forventet inntekt"],
+  ["incomeBeforeEDate", "Inntekt før innvilgelse"],
+  ["incomeAfterEndDate", "Inntekt etter opphør"],
+  ["actualIncomeInAwardPeriod", "Faktisk inntekt"],
+  ["selfEmployedIncome", "Næringsinntekt"],
+  ["revisedIncome", "Revidert inntekt"],
 ];
 
 export function generateLetter(values) {
@@ -147,6 +156,15 @@ function validateBlockingFields(values) {
     }
   }
 
+  for (const [field, label] of amountFields) {
+    if (
+      String(values[field] ?? "").trim() &&
+      parseAmount(values[field]) < 0
+    ) {
+      errors.push(`${label} kan ikke være negativ.`);
+    }
+  }
+
   for (const [field, label] of [
     ["decisionDate", "Vedtaksdato"],
     ["eDate", "Virkningstidspunkt"],
@@ -199,17 +217,22 @@ function validateBlockingFields(values) {
     }
   }
 
+  const hasRevisionDate = Boolean(String(values.revisionDate ?? "").trim());
+  const hasRevisedIncome = Boolean(String(values.revisedIncome ?? "").trim());
+
+  if (hasRevisionDate && !hasRevisedIncome) {
+    errors.push("Revurderingsdato er fylt ut. Revidert inntekt må fylles ut.");
+  }
+
+  if (hasRevisedIncome && !hasRevisionDate) {
+    errors.push("Revidert inntekt er fylt ut. Revurderingsdato må fylles ut.");
+  }
+
   return errors;
 }
 
 function buildWarnings(values, calculated, selectedKeys) {
   const warnings = [];
-
-  if (calculated.hasRevisionDate && !calculated.hasRevisedIncome) {
-    warnings.push(
-      "Revurderingsdato er fylt ut. Revidert inntekt må fylles ut.",
-    );
-  }
 
   if (selectedKeys.includes("section1D")) {
     warnings.push(
