@@ -22,6 +22,8 @@ Use `old-eon/` as the first draft reference for the workflow and domain logic. K
 
 ## Pull request readiness
 
+Do not open a pull request unless the user explicitly instructs you to do so.
+
 Before opening any pull request, review the `Known limitations` section of `README.md`. If the proposed changes appear to affect or resolve a listed limitation, or if changes elsewhere may make that section inaccurate, pause and ask the user to confirm the limitation's status and any required README update before opening the pull request.
 
 # Git workflow
@@ -41,7 +43,7 @@ If the relevant remote belongs to `hva1der`:
 - Never merge a pull request.
 - Begin each task from an up-to-date `main`.
 - Create a new feature or fix branch for each task.
-- Push the task branch and open a pull request targeting `main`.
+- Push the task branch when instructed. Open a pull request targeting `main` only when the user explicitly instructs you to do so.
 - Leave review, approval and merging to the repository owner.
 
 For repositories owned by the AI account, this workflow is not required unless

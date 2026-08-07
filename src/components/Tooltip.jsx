@@ -78,6 +78,7 @@ export function Tooltip({
         onBlur={() => setIsOpen(false)}
         onClick={() => setIsOpen(true)}
         ref={triggerRef}
+        tabIndex={-1}
         type="button"
       >
         {children}
