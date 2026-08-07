@@ -1,4 +1,10 @@
-import { dateParts, parseAmount, parseNorwegianDate } from "./format.js";
+import {
+  dateParts,
+  parseAmount,
+  parseNorwegianDate,
+  roundDownToNearestThousand,
+  roundToWholeKroner,
+} from "./format.js";
 
 export function findAwardLength(eDate, endDate) {
   const start = parseNorwegianDate(eDate);
@@ -55,10 +61,14 @@ export function calculateValues(values) {
     values.EOyear,
     values.eDate,
   );
+  const hasIncomeAfterPeriod = endsBeforeYearEnd(
+    values.EOyear,
+    values.endDate,
+  );
   const incomeBeforeEDate = hasIncomeBeforePeriod
     ? parseAmount(values.incomeBeforeEDate)
     : 0;
-  const incomeAfterEndDate = hasEndDate
+  const incomeAfterEndDate = hasIncomeAfterPeriod
     ? parseAmount(values.incomeAfterEndDate)
     : 0;
   const selfEmployedIncome = parseAmount(values.selfEmployedIncome);
@@ -70,6 +80,30 @@ export function calculateValues(values) {
     originalExpectedIncome - incomeBeforeEDate - incomeAfterEndDate;
   const selfEmployedIncomeInAwardPeriod =
     (selfEmployedIncome / 12) * awardLength;
+  const calculationOriginalExpectedIncome = roundToWholeKroner(
+    originalExpectedIncome,
+  );
+  const calculationIncomeBeforeEDate = roundToWholeKroner(
+    incomeBeforeEDate,
+  );
+  const calculationIncomeAfterEndDate = roundToWholeKroner(
+    incomeAfterEndDate,
+  );
+  const calculationRevisedIncome = roundToWholeKroner(revisedIncome);
+  const expectedIncomeInAwardPeriod = roundDownToNearestThousand(
+    calculationOriginalExpectedIncome -
+      calculationIncomeBeforeEDate -
+      calculationIncomeAfterEndDate,
+  );
+  const expectedIncomeAfterRevision = roundDownToNearestThousand(
+    calculationRevisedIncome -
+      calculationIncomeBeforeEDate -
+      calculationIncomeAfterEndDate,
+  );
+  const calculationActualIncomeInAwardPeriod =
+    roundDownToNearestThousand(
+      roundToWholeKroner(actualIncomeInAwardPeriod),
+    );
 
   return {
     awardLength,
@@ -81,14 +115,23 @@ export function calculateValues(values) {
     revisedIncome,
     originalIncomeDeduction,
     selfEmployedIncomeInAwardPeriod,
+    calculationOriginalExpectedIncome,
+    calculationIncomeBeforeEDate,
+    calculationIncomeAfterEndDate,
+    calculationRevisedIncome,
+    expectedIncomeInAwardPeriod,
+    expectedIncomeAfterRevision,
+    calculationActualIncomeInAwardPeriod,
     isFullYear: isAwardFullYear(values.EOyear, values.eDate, values.endDate),
     hasIncomeBeforeStart: hasIncomeBeforePeriod && incomeBeforeEDate > 0,
     hasIncomeAfterEnd: incomeAfterEndDate > 0,
     hasSelfEmployedIncome: selfEmployedIncome > 0,
-    hasRevisionDate: Boolean(String(values.revisionDate ?? "").trim()),
-    hasRevisedIncome: revisedIncome > 0,
+    hasRevisionEffectiveDate: Boolean(
+      String(values.revisionEffectiveDate ?? "").trim(),
+    ),
+    hasRevisedIncome: Boolean(String(values.revisedIncome ?? "").trim()),
     hasActualIncome: actualIncomeInAwardPeriod > 0,
     startsAfterYearStart: startsAfterYearStart(values.EOyear, values.eDate),
-    endsBeforeYearEnd: endsBeforeYearEnd(values.EOyear, values.endDate),
+    endsBeforeYearEnd: hasIncomeAfterPeriod,
   };
 }

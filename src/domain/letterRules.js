@@ -6,6 +6,7 @@ import {
 } from "./calculations.js";
 import { createApprovedTextParts } from "./approvedTexts.js";
 import {
+  formatKr,
   formatRoundedKr,
   parseAmount,
   parseNorwegianDate,
@@ -13,7 +14,12 @@ import {
 import {
   createLaterYearReview,
   isLaterYearReview,
+  unapprovedCentralTextWarning,
 } from "./laterYearTexts.js";
+import {
+  createRevisionText,
+  missingRevisionDecisionDateWarning,
+} from "./revisionText.js";
 
 const requiredFields = [
   ["EOyear", "EO-år"],
@@ -72,10 +78,14 @@ export function generateLetter(values) {
   const selectedKeys = selectTextParts(values, calculated);
   const letterText = selectedKeys.map((key) => textParts[key]).join("\n\n");
   const warnings = buildWarnings(values, calculated, selectedKeys);
+  const revisionText = createRevisionText(values, calculated);
 
   return {
     letterText,
-    letterBlocks: textToBlocks(letterText),
+    letterBlocks: textToBlocks(
+      letterText,
+      revisionText?.highlightText ?? null,
+    ),
     calculated,
     checks: buildChecks(values, calculated, errors, warnings),
     selectedParts: selectedKeys,
@@ -125,7 +135,7 @@ function selectSection2(values, calculated) {
     return "section2C";
   }
 
-  if (calculated.hasRevisionDate) {
+  if (calculated.hasRevisionEffectiveDate) {
     return "section2B";
   }
 
@@ -149,7 +159,7 @@ function validateBlockingFields(values) {
   const errors = [];
   let parsedEDate = null;
   let parsedEndDate = null;
-  let parsedRevisionDate = null;
+  let parsedRevisionEffectiveDate = null;
 
   if (Number(values.EOyear) < 2024) {
     errors.push("EO-år kan ikke være før 2024.");
@@ -168,6 +178,15 @@ function validateBlockingFields(values) {
     ) {
       errors.push(`${label} kan ikke være negativ.`);
     }
+  }
+
+  if (
+    parseAmount(values.selfEmployedIncome) >
+    parseAmount(values.actualIncomeInAwardPeriod)
+  ) {
+    errors.push(
+      "Næringsinntekt kan ikke være høyere enn faktisk inntekt i innvilget periode.",
+    );
   }
 
   for (const [field, label] of [
@@ -222,42 +241,68 @@ function validateBlockingFields(values) {
     );
   }
 
-  if (String(values.revisionDate ?? "").trim()) {
+  if (String(values.revisionDecisionDate ?? "").trim()) {
     try {
-      parsedRevisionDate = parseNorwegianDate(values.revisionDate);
+      parseNorwegianDate(values.revisionDecisionDate);
     } catch {
-      errors.push("Revurderingsdato har ugyldig datoformat.");
+      errors.push("Vedtaksdato for revurdering har ugyldig datoformat.");
     }
   }
 
-  if (parsedRevisionDate) {
-    if (parsedEDate && parsedRevisionDate < parsedEDate) {
+  if (String(values.revisionEffectiveDate ?? "").trim()) {
+    try {
+      parsedRevisionEffectiveDate = parseNorwegianDate(
+        values.revisionEffectiveDate,
+      );
+    } catch {
       errors.push(
-        "Revurderingsdato kan ikke være før virkningstidspunktet.",
+        "Virkningstidspunkt for revurdering har ugyldig datoformat.",
+      );
+    }
+  }
+
+  if (parsedRevisionEffectiveDate) {
+    if (parsedEDate && parsedRevisionEffectiveDate < parsedEDate) {
+      errors.push(
+        "Virkningstidspunkt for revurdering kan ikke være før virkningstidspunktet.",
       );
     }
 
-    if (parsedRevisionDate.getDate() !== 1) {
-      errors.push("Revurderingsdato må være første dag i måneden.");
+    if (parsedRevisionEffectiveDate.getDate() !== 1) {
+      errors.push(
+        "Virkningstidspunkt for revurdering må være første dag i måneden.",
+      );
     }
 
     const finalDayOfEOYear = new Date(Number(values.EOyear), 11, 31);
-    if (parsedRevisionDate > finalDayOfEOYear) {
+    if (parsedRevisionEffectiveDate > finalDayOfEOYear) {
       errors.push(
-        "Revurderingsdato kan ikke være etter 31. desember i EO-året.",
+        "Virkningstidspunkt for revurdering kan ikke være etter 31. desember i EO-året.",
+      );
+    }
+
+    if (parsedEndDate && parsedRevisionEffectiveDate > parsedEndDate) {
+      errors.push(
+        "Virkningstidspunkt for revurdering kan ikke være etter opphørsdato.",
       );
     }
   }
 
-  const hasRevisionDate = Boolean(String(values.revisionDate ?? "").trim());
+  const hasRevisionEffectiveDate = Boolean(
+    String(values.revisionEffectiveDate ?? "").trim(),
+  );
   const hasRevisedIncome = Boolean(String(values.revisedIncome ?? "").trim());
 
-  if (hasRevisionDate && !hasRevisedIncome) {
-    errors.push("Revurderingsdato er fylt ut. Revidert inntekt må fylles ut.");
+  if (hasRevisionEffectiveDate && !hasRevisedIncome) {
+    errors.push(
+      "Virkningstidspunkt for revurdering er fylt ut. Revidert inntekt må fylles ut.",
+    );
   }
 
-  if (hasRevisedIncome && !hasRevisionDate) {
-    errors.push("Revidert inntekt er fylt ut. Revurderingsdato må fylles ut.");
+  if (hasRevisedIncome && !hasRevisionEffectiveDate) {
+    errors.push(
+      "Revidert inntekt er fylt ut. Virkningstidspunkt for revurdering må fylles ut.",
+    );
   }
 
   return errors;
@@ -265,6 +310,15 @@ function validateBlockingFields(values) {
 
 function buildWarnings(values, calculated, selectedKeys) {
   const warnings = [];
+  const revisionText = createRevisionText(values, calculated);
+
+  if (revisionText?.unapproved) {
+    warnings.push(missingRevisionDecisionDateWarning);
+
+    if (selectedKeys.includes("section2B")) {
+      warnings.push(unapprovedCentralTextWarning);
+    }
+  }
 
   if (selectedKeys.includes("section1D")) {
     warnings.push(
@@ -287,7 +341,7 @@ function buildChecks(values, calculated, errors, warnings) {
     optional: true,
   });
 
-  if (String(values.revisionDate ?? "").trim()) {
+  if (String(values.revisionEffectiveDate ?? "").trim()) {
     fieldChecks.push({
       label: "Revidert inntekt",
       ok: Boolean(String(values.revisedIncome ?? "").trim()),
@@ -299,30 +353,76 @@ function buildChecks(values, calculated, errors, warnings) {
     errors,
     warnings,
     fieldChecks,
-    summary: calculated
-      ? [
-          ["Periode", `${calculated.awardLength} mnd`],
-          [
-            "Forventet inntekt",
-            formatRoundedKr(calculated.originalExpectedIncome),
-          ],
-          ["Fratrekk før", formatRoundedKr(calculated.incomeBeforeEDate)],
-          ["Fratrekk etter", formatRoundedKr(calculated.incomeAfterEndDate)],
-          [
-            "Inntekt i periode",
-            formatRoundedKr(calculated.originalIncomeDeduction),
-          ],
-          [
-            "Faktisk inntekt",
-            formatRoundedKr(calculated.actualIncomeInAwardPeriod),
-          ],
-          [
-            "Næring i periode",
-            formatRoundedKr(calculated.selfEmployedIncomeInAwardPeriod),
-          ],
-        ]
-      : [],
+    summary: calculated ? buildCalculationSummary(calculated) : [],
   };
+}
+
+function buildCalculationSummary(calculated) {
+  const rows = [
+    ["Periode", `${calculated.awardLength} mnd`],
+    [
+      "Forventet inntekt",
+      formatRoundedKr(calculated.calculationOriginalExpectedIncome),
+    ],
+    [
+      "Fratrekk før",
+      formatRoundedKr(calculated.calculationIncomeBeforeEDate),
+    ],
+    [
+      "Fratrekk etter",
+      formatRoundedKr(calculated.calculationIncomeAfterEndDate),
+    ],
+    [
+      "Forventet i periode",
+      formatRoundedKr(calculated.expectedIncomeInAwardPeriod),
+      periodAmountTooltip(
+        calculated.calculationOriginalExpectedIncome,
+        calculated,
+        calculated.expectedIncomeInAwardPeriod,
+      ),
+    ],
+  ];
+
+  if (
+    calculated.hasRevisionEffectiveDate &&
+    calculated.hasRevisedIncome
+  ) {
+    rows.push([
+      "Forventet etter revurdering",
+      formatRoundedKr(calculated.expectedIncomeAfterRevision),
+      periodAmountTooltip(
+        calculated.calculationRevisedIncome,
+        calculated,
+        calculated.expectedIncomeAfterRevision,
+      ),
+    ]);
+  }
+
+  rows.push(
+    [
+      "Faktisk inntekt",
+      formatRoundedKr(calculated.calculationActualIncomeInAwardPeriod),
+      inputAmountTooltip(
+        calculated.actualIncomeInAwardPeriod,
+        calculated.calculationActualIncomeInAwardPeriod,
+      ),
+    ],
+    ["Næringsinntekt", formatKr(calculated.selfEmployedIncome)],
+  );
+
+  return rows;
+}
+
+function inputAmountTooltip(inputAmount, calculationAmount) {
+  return `Oppgitt: ${formatKr(inputAmount)}. Brukt i beregning: ${formatRoundedKr(calculationAmount)}.`;
+}
+
+function periodAmountTooltip(baseIncome, calculated, result) {
+  const before = calculated.calculationIncomeBeforeEDate;
+  const after = calculated.calculationIncomeAfterEndDate;
+  const difference = baseIncome - before - after;
+
+  return `${formatRoundedKr(baseIncome)} − ${formatRoundedKr(before)} − ${formatRoundedKr(after)} = ${formatRoundedKr(difference)}. Avrundet ned til nærmeste tusen: ${formatRoundedKr(result)}.`;
 }
 
 function blocksToText(blocks) {
@@ -331,8 +431,19 @@ function blocksToText(blocks) {
     .join("\n\n");
 }
 
-function textToBlocks(text) {
-  return text.split("\n\n").map((paragraph) => ({
-    segments: [{ text: paragraph }],
-  }));
+function textToBlocks(text, highlightedText = null) {
+  return text.split("\n\n").map((paragraph) => {
+    if (!highlightedText || !paragraph.includes(highlightedText)) {
+      return { segments: [{ text: paragraph }] };
+    }
+
+    const [before, after] = paragraph.split(highlightedText);
+    return {
+      segments: [
+        ...(before ? [{ text: before }] : []),
+        { text: highlightedText, highlight: "unapproved" },
+        ...(after ? [{ text: after }] : []),
+      ],
+    };
+  });
 }

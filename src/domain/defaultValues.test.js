@@ -18,5 +18,7 @@ describe("default values", () => {
     expect(values.incomeAfterEndDate).toBe("0");
     expect(values.actualIncomeInAwardPeriod).toBe("0");
     expect(values.selfEmployedIncome).toBe("0");
+    expect(values.revisionDecisionDate).toBe("");
+    expect(values.revisionEffectiveDate).toBe("");
   });
 });

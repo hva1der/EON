@@ -132,6 +132,14 @@ export function formatRoundedKr(value) {
   return `${new Intl.NumberFormat("nb-NO").format(Math.round(parseAmount(value)))} kr`;
 }
 
+export function roundToWholeKroner(value) {
+  return Math.round(parseAmount(value));
+}
+
+export function roundDownToNearestThousand(value) {
+  return Math.floor(parseAmount(value) / 1000) * 1000;
+}
+
 export function dateParts(value) {
   const date = parseNorwegianDate(value);
   return {
