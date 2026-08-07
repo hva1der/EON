@@ -363,26 +363,14 @@ function buildCalculationSummary(calculated) {
     [
       "Forventet inntekt",
       formatRoundedKr(calculated.calculationOriginalExpectedIncome),
-      inputAmountTooltip(
-        calculated.originalExpectedIncome,
-        calculated.calculationOriginalExpectedIncome,
-      ),
     ],
     [
       "Fratrekk før",
       formatRoundedKr(calculated.calculationIncomeBeforeEDate),
-      inputAmountTooltip(
-        calculated.incomeBeforeEDate,
-        calculated.calculationIncomeBeforeEDate,
-      ),
     ],
     [
       "Fratrekk etter",
       formatRoundedKr(calculated.calculationIncomeAfterEndDate),
-      inputAmountTooltip(
-        calculated.incomeAfterEndDate,
-        calculated.calculationIncomeAfterEndDate,
-      ),
     ],
     [
       "Forventet i periode",

@@ -27,6 +27,7 @@ import {
 } from "./domain/format.js";
 
 const storageKey = "eon-draft-v1";
+const showFieldChecks = false;
 
 const caseFields = [
   ["EOyear", "EO-år", "number"],
@@ -384,10 +385,10 @@ export default function App() {
         <aside
           className="control-panel"
           tabIndex={-1}
-          aria-label="Checks and calculated values"
+          aria-label="Calculated values and issues"
         >
           <CalculatedPanel rows={result.checks.summary} />
-          <ChecksPanel checks={result.checks} />
+          <IssuesPanel checks={result.checks} />
         </aside>
       </section>
 
@@ -584,46 +585,62 @@ function CalculatedPanel({ rows }) {
   );
 }
 
-function ChecksPanel({ checks }) {
-  return (
-    <section className="side-section">
-      <div className="panel-title-row compact">
-        <h2>Checks</h2>
-        <span className={checks.ready ? "status ok" : "status warn"}>
-          {checks.ready ? "Ready" : "Review"}
-        </span>
-      </div>
+function IssuesPanel({ checks }) {
+  if (
+    !showFieldChecks &&
+    checks.errors.length === 0 &&
+    checks.warnings.length === 0
+  ) {
+    return null;
+  }
 
-      <ul className="check-list">
-        {checks.fieldChecks.map((check) => (
-          <li key={check.label}>
-            {check.ok ? (
-              <Check
-                className="check-icon ok"
-                size={15}
-                aria-hidden="true"
-              />
-            ) : (
-              <X
-                className="check-icon error"
-                size={15}
-                aria-hidden="true"
-              />
-            )}
-            <span>
-              {check.label}
-              {check.optional ? " (optional)" : ""}
+  return (
+    <section className="side-section issues-panel">
+      {showFieldChecks && (
+        <>
+          <div className="panel-title-row compact">
+            <h2>Checks</h2>
+            <span className={checks.ready ? "status ok" : "status warn"}>
+              {checks.ready ? "Ready" : "Review"}
             </span>
-          </li>
-        ))}
-      </ul>
+          </div>
+
+          <ul className="check-list">
+            {checks.fieldChecks.map((check) => (
+              <li key={check.label}>
+                {check.ok ? (
+                  <Check
+                    className="check-icon ok"
+                    size={15}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <X
+                    className="check-icon error"
+                    size={15}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>
+                  {check.label}
+                  {check.optional ? " (optional)" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       {checks.errors.length > 0 && (
         <MessageList tone="error" title="Blocking" items={checks.errors} />
       )}
 
       {checks.warnings.length > 0 && (
-        <MessageList tone="warning" title="Warnings" items={checks.warnings} />
+        <MessageList
+          tone="warning"
+          title="Advarsler"
+          items={checks.warnings}
+        />
       )}
     </section>
   );

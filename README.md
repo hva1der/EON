@@ -13,6 +13,10 @@ npm run dev
 
 Run the automated checks with `npm test` and create a production build with `npm run build`.
 
+## Future changes/updates
+
+- The field-by-field **Checks** section is currently disabled. Its retained UI and supporting code should be removed unless the section is deliberately reimplemented.
+
 ## Known limitations
 
 ### Decimal income amounts in generated letters

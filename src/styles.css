@@ -454,6 +454,11 @@ kbd {
   font-weight: 700;
 }
 
+.highlight-instruction {
+  color: var(--warn);
+  font-weight: 700;
+}
+
 .letter-preview:focus,
 .control-panel:focus {
   outline: 3px solid var(--accent);
@@ -544,6 +549,10 @@ kbd {
   border: 1px solid currentColor;
   margin-top: 12px;
   padding: 8px;
+}
+
+.issues-panel > .message-list:first-child {
+  margin-top: 0;
 }
 
 .message-list h3 {

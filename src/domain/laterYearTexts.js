@@ -46,9 +46,16 @@ function createWholeYearBlocks(values, calculated) {
       `Du fikk innvilget omstillingsstønad fra ${formatDate(values.eDate).date}, og har mottatt stønaden gjennom hele ${values.EOyear}. Ved etteroppgjøret skal derfor all pensjonsgivende inntekt du hadde i perioden 1. januar ${values.EOyear} til og med 31. desember ${values.EOyear} inngå i beregningen.`,
     ),
     createExpectedIncomeBlock(values, calculated, false),
-    block(
-      `Omstillingsstønad er en del av den pensjonsgivende inntekten, men skal ikke være med i beregningen av etteroppgjøret. Alt du har mottatt i omstillingsstønad i år ${values.EOyear} er derfor trukket ut av beregningen. (OBS: Legg til evt. detaljer om andre inntekter som ikke går til fradrag, f.eks: gjenlevendepensjon fra KLP)`,
-    ),
+    {
+      segments: [
+        text(
+          `Omstillingsstønad er en del av den pensjonsgivende inntekten, men skal ikke være med i beregningen av etteroppgjøret. Alt du har mottatt i omstillingsstønad i år ${values.EOyear} er derfor trukket ut av beregningen. `,
+        ),
+        instruction(
+          "(OBS: Legg til evt. detaljer om andre inntekter som ikke går til fradrag, f.eks: gjenlevendepensjon fra KLP)",
+        ),
+      ],
+    },
     comparisonBlock(),
     createResultBlock(values, calculated, false),
     block(
@@ -229,7 +236,7 @@ function linkBlock() {
 
 function findUnapprovedWarnings(blocks) {
   return blocks.some((block) =>
-    block.segments.some((segment) => segment.highlight),
+    block.segments.some((segment) => segment.highlight === "unapproved"),
   )
     ? [unapprovedCentralTextWarning]
     : [];
@@ -245,4 +252,8 @@ function text(value) {
 
 function highlighted(value) {
   return { text: value, highlight: "unapproved" };
+}
+
+function instruction(value) {
+  return { text: value, highlight: "instruction" };
 }

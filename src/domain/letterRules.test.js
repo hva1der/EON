@@ -315,6 +315,30 @@ describe("letter selection", () => {
     ).toBe(true);
   });
 
+  it("marks the later-year OBS instruction in dark-orange styling", () => {
+    const result = generateLetter({
+      ...validDefaultValues,
+      EOyear: "2025",
+      eDate: "010424",
+      endDate: "",
+      originalExpectedIncome: "82480",
+      actualIncomeInAwardPeriod: "672190",
+      carriedOverIncome: false,
+    });
+
+    expect(
+      result.letterBlocks
+        .flatMap((block) => block.segments)
+        .find((segment) => segment.text.startsWith("(OBS:")),
+    ).toEqual({
+      text: "(OBS: Legg til evt. detaljer om andre inntekter som ikke går til fradrag, f.eks: gjenlevendepensjon fra KLP)",
+      highlight: "instruction",
+    });
+    expect(result.checks.warnings).not.toContain(
+      unapprovedCentralTextWarning,
+    );
+  });
+
   it("blocks years and effective dates before 2024", () => {
     const result = generateLetter({
       ...bothBeforeAfterValues,
@@ -357,7 +381,6 @@ describe("letter selection", () => {
     expect(result.checks.summary).toContainEqual([
       "Forventet inntekt",
       "82 481 kr",
-      "Oppgitt: 82 480,6 kr. Brukt i beregning: 82 481 kr.",
     ]);
     expect(result.checks.summary).toContainEqual([
       "Forventet i periode",
