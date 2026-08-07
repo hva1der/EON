@@ -9,10 +9,14 @@ import {
 import { defaultValues } from "./domain/defaultValues.js";
 import {
   hasNonDefaultFormValues,
+  migrateRevisionDateField,
   resetFormForEOYear,
 } from "./domain/formState.js";
 import { generateLetter } from "./domain/letterRules.js";
-import { startsAfterYearStart } from "./domain/calculations.js";
+import {
+  endsBeforeYearEnd,
+  startsAfterYearStart,
+} from "./domain/calculations.js";
 import { Tooltip } from "./components/Tooltip.jsx";
 import {
   formatDateInput,
@@ -44,13 +48,19 @@ const incomeFields = [
 ];
 
 const revisionFields = [
-  ["revisionDate", "Revurderingsdato", "text"],
+  ["revisionDecisionDate", "Vedtaksdato", "text"],
+  ["revisionEffectiveDate", "Virkningstidspunkt", "text"],
   ["revisedIncome", "Revidert inntekt", "text"],
 ];
 
 const optionFields = [
   ["carriedOverIncome", "Overført inntekt fra foregående år"],
 ];
+
+const incomeFieldHelpTexts = {
+  selfEmployedIncome:
+    "Næringsinntekt er en del av faktisk inntekt, ikke et tillegg.",
+};
 
 export default function App() {
   const [values, setValues] = useState(() => loadDraft());
@@ -64,6 +74,11 @@ export default function App() {
 
   const result = useMemo(() => generateLetter(values), [values]);
   const canCopy = Boolean(result.letterText);
+  const revisionDecisionDateMissing = Boolean(
+    String(values.revisionEffectiveDate).trim() &&
+      String(values.revisedIncome).trim() &&
+      !String(values.revisionDecisionDate).trim(),
+  );
 
   useEffect(() => {
     localStorage.setItem(storageKey, JSON.stringify(values));
@@ -223,7 +238,8 @@ export default function App() {
     setValues((current) => ({
       ...current,
       revisedIncome: "",
-      revisionDate: "",
+      revisionDecisionDate: "",
+      revisionEffectiveDate: "",
     }));
   }
 
@@ -290,7 +306,7 @@ export default function App() {
                 ...(!canEnterIncomeBefore(values)
                   ? ["incomeBeforeEDate"]
                   : []),
-                ...(!String(values.endDate).trim()
+                ...(!canEnterIncomeAfter(values)
                   ? ["incomeAfterEndDate"]
                   : []),
               ]}
@@ -299,6 +315,7 @@ export default function App() {
                   ? ["incomeAfterEndDate"]
                   : []
               }
+              helpTexts={incomeFieldHelpTexts}
             />
           </section>
 
@@ -308,7 +325,8 @@ export default function App() {
                 <button
                   className="section-heading-action"
                   disabled={
-                    !String(values.revisionDate).trim() &&
+                    !String(values.revisionDecisionDate).trim() &&
+                    !String(values.revisionEffectiveDate).trim() &&
                     !String(values.revisedIncome).trim()
                   }
                   onClick={removeRevision}
@@ -326,6 +344,11 @@ export default function App() {
               onChange={updateField}
               onCommit={commitField}
               amountFields={["revisedIncome"]}
+              warningFields={
+                revisionDecisionDateMissing
+                  ? ["revisionDecisionDate"]
+                  : []
+              }
             />
           </section>
 
@@ -411,6 +434,8 @@ function FieldGrid({
   options = [],
   disabledFields = [],
   errorFields = [],
+  warningFields = [],
+  helpTexts = {},
 }) {
   const amountSet = Array.isArray(amountFields)
     ? new Set(amountFields)
@@ -450,7 +475,7 @@ function FieldGrid({
     <div className="field-grid">
       {options.map(([field, label]) => (
         <label className="field-row checkbox-row compact-option" key={field}>
-          <span>{label}</span>
+          <span className="field-label">{label}</span>
           <input
             type="checkbox"
             checked={Boolean(values[field])}
@@ -461,13 +486,22 @@ function FieldGrid({
       {fields.map(([field, label, type]) => {
         const disabled = disabledFields.includes(field);
         const hasError = errorFields.includes(field);
+        const hasWarning = warningFields.includes(field);
 
         return (
           <label
-            className={`field-row${disabled ? " disabled-row" : ""}${hasError ? " error-row" : ""}`}
+            className={`field-row${disabled ? " disabled-row" : ""}${hasWarning ? " warning-row" : ""}${hasError ? " error-row" : ""}`}
             key={field}
           >
-            <span>{label}</span>
+            <span className="field-label">
+              {label}
+              {helpTexts[field] && (
+                <Tooltip
+                  content={helpTexts[field]}
+                  triggerLabel={`Hjelp for ${label}`}
+                />
+              )}
+            </span>
             <input
               aria-invalid={hasError || undefined}
               disabled={disabled}
@@ -528,9 +562,17 @@ function CalculatedPanel({ rows }) {
       </div>
       <dl className="value-list">
         {rows.length > 0 ? (
-          rows.map(([label, value]) => (
+          rows.map(([label, value, helpText]) => (
             <div key={label}>
-              <dt>{label}</dt>
+              <dt className="calculated-label">
+                {label}
+                {helpText && (
+                  <Tooltip
+                    content={helpText}
+                    triggerLabel={`Beregning for ${label}`}
+                  />
+                )}
+              </dt>
               <dd>{value}</dd>
             </div>
           ))
@@ -644,7 +686,9 @@ function wordCount(text) {
 
 function loadDraft() {
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
+    const saved = migrateRevisionDateField(
+      JSON.parse(localStorage.getItem(storageKey)),
+    );
     const draft = { ...defaultValues, ...saved };
 
     if (
@@ -668,6 +712,14 @@ function loadDraft() {
 function canEnterIncomeBefore(values) {
   try {
     return startsAfterYearStart(values.EOyear, values.eDate);
+  } catch {
+    return false;
+  }
+}
+
+function canEnterIncomeAfter(values) {
+  try {
+    return endsBeforeYearEnd(values.EOyear, values.endDate);
   } catch {
     return false;
   }

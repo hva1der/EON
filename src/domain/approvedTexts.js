@@ -1,4 +1,5 @@
 import { formatDate, formatNumbers } from "./format.js";
+import { createRevisionText } from "./revisionText.js";
 
 export function createApprovedTextParts(values, calculated) {
   const isFullYear = calculated.isFullYear ? "hele" : "deler av";
@@ -7,8 +8,7 @@ export function createApprovedTextParts(values, calculated) {
       ? values.endDate
       : `3112${values.EOyear}`,
   );
-  const isRevisedIncomeGreater =
-    calculated.revisedIncome > calculated.originalExpectedIncome && true;
+  const revisionText = createRevisionText(values, calculated);
 
   return {
     intro: `Fratrekket er den delen av inntekten din som ikke tas med når vi beregner omstillingsstønaden i etteroppgjørsåret. Ved innvilgelse av omstillingsstønaden ble det lagt til grunn en forventet brutto årsinntekt på ${formatNumbers(values.originalExpectedIncome)} kroner for hele ${values.EOyear}.`,
@@ -43,7 +43,7 @@ Beløpene rundes ned til nærmeste hele tusen. `,
 
 Beløpene rundes ned til nærmeste hele tusen. `,
 
-    section2B: `Etter fratrekk for inntekt opptjent før innvilgelse, er stønaden beregnet etter en forventet inntekt på ${formatNumbers(values.originalExpectedIncome)} kroner fra ${formatDate(values.eDate).date} til 31. desember ${values.EOyear}. ${calculated.hasRevisedIncome ? `Den forventede inntekten ble ${isRevisedIncomeGreater ? "oppjustert" : "nedjustert"} til ${formatNumbers(values.revisedIncome)} kroner ved revurdering av ${formatDate(values.revisionDate).date}.` : ""}  
+    section2B: `Etter fratrekk for inntekt opptjent før innvilgelse, er stønaden beregnet etter en forventet inntekt på ${formatNumbers(values.originalExpectedIncome)} kroner fra ${formatDate(values.eDate).date} til 31. desember ${values.EOyear}. ${revisionText?.text ?? ""}${"  "}
 
 Disse beløpene sammenlignes med din faktiske inntekt for samme periode gjennom det årlige etteroppgjøret. Din faktiske inntekt i innvilget periode har vært ${formatNumbers(values.actualIncomeInAwardPeriod)} kroner. ${calculated.hasSelfEmployedIncome ? `Total næringsinntekt i ${values.EOyear} viser ${formatNumbers(values.selfEmployedIncome)} kroner. Vi har lagt til grunn en jevn opptjening av næringsinntekt og omregnet dette til månedlige utbetalinger. Vi har derfor lagt til grunn ${formatNumbers(calculated.selfEmployedIncomeInAwardPeriod)} kroner i næringsinntekt for innvilget periode.` : ""}  
 

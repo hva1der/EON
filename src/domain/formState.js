@@ -7,7 +7,8 @@ const resettableFields = [
   "incomeAfterEndDate",
   "selfEmployedIncome",
   "actualIncomeInAwardPeriod",
-  "revisionDate",
+  "revisionDecisionDate",
+  "revisionEffectiveDate",
   "revisedIncome",
   "carriedOverIncome",
 ];
@@ -20,4 +21,22 @@ export function hasNonDefaultFormValues(values, defaults) {
 
 export function resetFormForEOYear(defaults, EOyear) {
   return { ...defaults, EOyear };
+}
+
+export function migrateRevisionDateField(saved) {
+  if (!saved || typeof saved !== "object") return saved;
+
+  const { revisionDate, ...currentFields } = saved;
+
+  if (
+    !("revisionEffectiveDate" in currentFields) &&
+    revisionDate !== undefined
+  ) {
+    return {
+      ...currentFields,
+      revisionEffectiveDate: revisionDate,
+    };
+  }
+
+  return currentFields;
 }

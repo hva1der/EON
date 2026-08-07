@@ -6,6 +6,8 @@ import {
   formatNumbers,
   formatRoundedKr,
   parseAmount,
+  roundDownToNearestThousand,
+  roundToWholeKroner,
 } from "./format.js";
 import { findAwardLength, isAwardFullYear } from "./calculations.js";
 
@@ -43,6 +45,16 @@ describe("format helpers", () => {
   it("rounds calculated currency displays to whole kroner", () => {
     expect(formatRoundedKr("1.234,4")).toBe("1 234 kr");
     expect(formatRoundedKr("1.234,6")).toBe("1 235 kr");
+  });
+
+  it("rounds calculation inputs to whole kroner", () => {
+    expect(roundToWholeKroner("672 190,18")).toBe(672190);
+    expect(roundToWholeKroner("672 190,75")).toBe(672191);
+  });
+
+  it("rounds calculation results down to the nearest thousand", () => {
+    expect(roundDownToNearestThousand(82480)).toBe(82000);
+    expect(roundDownToNearestThousand(672190)).toBe(672000);
   });
 });
 

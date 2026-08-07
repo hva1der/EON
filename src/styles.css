@@ -313,10 +313,14 @@ kbd {
   border-bottom: 0;
 }
 
-.field-row span {
+.field-row > .field-label {
+  align-items: center;
   color: var(--muted);
+  display: flex;
   font-size: 13px;
+  gap: 6px;
   padding: 8px;
+  position: relative;
 }
 
 .field-row input {
@@ -338,7 +342,7 @@ kbd {
   background: #eef0f2;
 }
 
-.field-row.disabled-row span,
+.field-row.disabled-row > .field-label,
 .field-row input:disabled {
   color: #8a9099;
 }
@@ -353,13 +357,27 @@ kbd {
   box-shadow: inset 3px 0 0 var(--error);
 }
 
-.field-row.error-row span,
+.field-row.error-row > .field-label,
 .field-row.error-row input {
   color: var(--error);
 }
 
 .field-row.error-row input {
   background: var(--error-bg);
+}
+
+.field-row.warning-row {
+  background: var(--warn-bg);
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+
+.field-row.warning-row > .field-label,
+.field-row.warning-row input {
+  color: var(--warn);
+}
+
+.field-row.warning-row input {
+  background: var(--warn-bg);
 }
 
 .checkbox-row input {
@@ -473,6 +491,18 @@ kbd {
 
 .value-list dt {
   color: var(--muted);
+}
+
+.calculated-label {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  position: relative;
+}
+
+.field-label .help-tooltip-popover,
+.calculated-label .help-tooltip-popover {
+  width: 250px;
 }
 
 .value-list dd {

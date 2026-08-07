@@ -1,4 +1,5 @@
 import { dateParts, formatDate, formatNumbers } from "./format.js";
+import { createRevisionText } from "./revisionText.js";
 
 export const placeHolderAverageG = 68275;
 
@@ -88,11 +89,10 @@ function createStoppedDuringYearBlocks(values, calculated) {
 }
 
 function createWholeYearIntro(values, calculated) {
-  const yearOfEDate = dateParts(values.eDate).year;
   const intro =
     calculated.originalExpectedIncome < placeHolderAverageG
       ? `For året ${values.EOyear} ble det lagt til grunn at du ikke hadde inntekt som skulle føre til reduksjon av stønaden. Du har dermed mottatt omstillingsstønad uten fratrekk for inntekt.`
-      : `Ved innvilgelse av omstillingsstønad ble det lagt til grunn en forventet pensjonsgivende inntekt på ${formatNumbers(values.originalExpectedIncome)} kroner for ${yearOfEDate}.`;
+      : `For ${values.EOyear} ble det lagt til grunn en forventet pensjonsgivende inntekt på ${formatNumbers(values.originalExpectedIncome)} kroner.`;
 
   return {
     segments: [
@@ -202,17 +202,22 @@ function carriedOverSegments(values) {
 }
 
 function revisionSegments(values, calculated) {
-  if (!calculated.hasRevisionDate || !calculated.hasRevisedIncome) return [];
+  const revisionText = createRevisionText(values, calculated);
+  if (!revisionText) return [];
 
-  const direction =
-    calculated.revisedIncome > calculated.originalExpectedIncome
-      ? "oppjustert"
-      : "nedjustert";
+  if (revisionText.highlightText) {
+    const [before, after] = revisionText.text.split(
+      revisionText.highlightText,
+    );
+    return [
+      text(` ${before}`),
+      highlighted(revisionText.highlightText),
+      text(after),
+    ];
+  }
 
   return [
-    text(
-      ` Den forventede inntekten ble ${direction} til ${formatNumbers(values.revisedIncome)} kroner ved revurdering av ${formatDate(values.revisionDate).date}.`,
-    ),
+    text(` ${revisionText.text}`),
   ];
 }
 
