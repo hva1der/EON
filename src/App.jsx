@@ -331,6 +331,7 @@ export default function App() {
                     !String(values.revisedIncome).trim()
                   }
                   onClick={removeRevision}
+                  tabIndex={-1}
                   type="button"
                 >
                   Fjern revurdering
