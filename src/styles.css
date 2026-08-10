@@ -121,12 +121,6 @@ kbd {
   justify-content: center;
 }
 
-.topbar-actions {
-  align-items: center;
-  display: flex;
-  gap: 8px;
-}
-
 .copy-button {
   background: var(--accent-strong);
   color: #fff;
@@ -294,6 +288,10 @@ kbd {
 .panel-title-row.compact {
   min-height: 38px;
   padding-inline: 0;
+}
+
+.preview-title-row {
+  flex-wrap: wrap;
 }
 
 .field-grid {

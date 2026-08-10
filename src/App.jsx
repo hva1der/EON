@@ -19,6 +19,10 @@ import {
 } from "./domain/calculations.js";
 import { Tooltip } from "./components/Tooltip.jsx";
 import {
+  copyLetterForGjenny,
+  writeGjennySelectionToClipboard,
+} from "./gjennyClipboard.js";
+import {
   formatDateInput,
   formatDateInputAtOrAfter,
   formatNumbers,
@@ -248,12 +252,48 @@ export default function App() {
     if (!canCopy) return;
 
     try {
-      await navigator.clipboard.writeText(result.letterText);
-      setCopyState("copied");
+      const copyFormat = await copyLetterForGjenny(
+        result.letterBlocks,
+        result.letterText,
+      );
+      setCopyState(copyFormat === "plain" ? "plain" : "copied");
       window.setTimeout(() => setCopyState("idle"), 1600);
     } catch {
       setCopyState("failed");
     }
+  }
+
+  function copyPreviewSelection(event) {
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+      return;
+    }
+
+    const preview = event.currentTarget;
+    const range = selection.getRangeAt(0);
+    if (
+      !preview.contains(range.startContainer) ||
+      !preview.contains(range.endContainer)
+    ) {
+      return;
+    }
+
+    const startRange = document.createRange();
+    startRange.selectNodeContents(preview);
+    startRange.setEnd(range.startContainer, range.startOffset);
+
+    const endRange = document.createRange();
+    endRange.selectNodeContents(preview);
+    endRange.setEnd(range.endContainer, range.endOffset);
+
+    const copied = writeGjennySelectionToClipboard(
+      event.clipboardData,
+      result.letterBlocks,
+      startRange.toString().length,
+      endRange.toString().length,
+    );
+
+    if (copied) event.preventDefault();
   }
 
   return (
@@ -267,18 +307,6 @@ export default function App() {
           <kbd>Alt+1</kbd> Vedtak
           <kbd>Alt+2</kbd> Inntekt
           <kbd>Alt+3</kbd> Revurdering
-        </div>
-        <div className="topbar-actions">
-          <button
-            className="copy-button"
-            type="button"
-            onClick={copyLetter}
-            disabled={!canCopy}
-          >
-            <Copy size={18} aria-hidden="true" />
-            {copyState === "copied" ? "Kopiert" : "Kopier tekst"}
-            <kbd>Ctrl+Enter</kbd>
-          </button>
         </div>
       </header>
 
@@ -364,16 +392,30 @@ export default function App() {
         </aside>
 
         <section className="preview-panel">
-          <div className="panel-title-row">
+          <div className="panel-title-row preview-title-row">
             <h1>Forhåndsvisning</h1>
-            <span className={result.checks.ready ? "status ok" : "status warn"}>
-              {result.checks.ready ? "Klar" : "Har mangler"}
-            </span>
+            <button
+              className="copy-button"
+              type="button"
+              onClick={copyLetter}
+              disabled={!canCopy}
+            >
+              <Copy size={18} aria-hidden="true" />
+              {copyState === "copied"
+                ? "Kopiert"
+                : copyState === "plain"
+                  ? "Kopiert uten markering"
+                  : copyState === "failed"
+                    ? "Kopiering feilet"
+                    : "Kopier tekst"}
+              <kbd>Ctrl+Enter</kbd>
+            </button>
           </div>
           <div
             className="letter-preview"
             tabIndex={-1}
             aria-label="Generated letter text"
+            onCopy={copyPreviewSelection}
           >
             <LetterPreview result={result} />
           </div>
