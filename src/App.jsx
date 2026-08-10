@@ -18,6 +18,7 @@ import {
   startsAfterYearStart,
 } from "./domain/calculations.js";
 import { Tooltip } from "./components/Tooltip.jsx";
+import { copyLetterForGjenny } from "./gjennyClipboard.js";
 import {
   formatDateInput,
   formatDateInputAtOrAfter,
@@ -248,8 +249,11 @@ export default function App() {
     if (!canCopy) return;
 
     try {
-      await navigator.clipboard.writeText(result.letterText);
-      setCopyState("copied");
+      const copyFormat = await copyLetterForGjenny(
+        result.letterBlocks,
+        result.letterText,
+      );
+      setCopyState(copyFormat === "plain" ? "plain" : "copied");
       window.setTimeout(() => setCopyState("idle"), 1600);
     } catch {
       setCopyState("failed");
@@ -276,7 +280,13 @@ export default function App() {
             disabled={!canCopy}
           >
             <Copy size={18} aria-hidden="true" />
-            {copyState === "copied" ? "Kopiert" : "Kopier tekst"}
+            {copyState === "copied"
+              ? "Kopiert"
+              : copyState === "plain"
+                ? "Kopiert uten markering"
+                : copyState === "failed"
+                  ? "Kopiering feilet"
+                  : "Kopier tekst"}
             <kbd>Ctrl+Enter</kbd>
           </button>
         </div>
