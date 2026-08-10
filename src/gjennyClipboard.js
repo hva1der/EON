@@ -39,6 +39,85 @@ export function letterBlocksToSlateFragment(letterBlocks) {
   }));
 }
 
+export function sliceLetterBlocksByTextOffsets(
+  letterBlocks,
+  startOffset,
+  endOffset,
+) {
+  const selectedBlocks = [];
+  let blockStart = 0;
+
+  for (const block of letterBlocks) {
+    const blockLength = block.segments.reduce(
+      (length, segment) => length + String(segment.text ?? "").length,
+      0,
+    );
+    const blockEnd = blockStart + blockLength;
+
+    if (startOffset < blockEnd && endOffset > blockStart) {
+      const selectedSegments = [];
+      let segmentStart = blockStart;
+
+      for (const segment of block.segments) {
+        const segmentText = String(segment.text ?? "");
+        const segmentEnd = segmentStart + segmentText.length;
+        const selectionStart = Math.max(startOffset, segmentStart);
+        const selectionEnd = Math.min(endOffset, segmentEnd);
+
+        if (selectionStart < selectionEnd) {
+          selectedSegments.push({
+            ...segment,
+            text: segmentText.slice(
+              selectionStart - segmentStart,
+              selectionEnd - segmentStart,
+            ),
+          });
+        }
+
+        segmentStart = segmentEnd;
+      }
+
+      if (selectedSegments.length > 0) {
+        selectedBlocks.push({ segments: selectedSegments });
+      }
+    }
+
+    blockStart = blockEnd;
+  }
+
+  return selectedBlocks;
+}
+
+export function writeGjennySelectionToClipboard(
+  clipboardData,
+  letterBlocks,
+  startOffset,
+  endOffset,
+) {
+  const selectedBlocks = sliceLetterBlocksByTextOffsets(
+    letterBlocks,
+    startOffset,
+    endOffset,
+  );
+  if (selectedBlocks.length === 0) return false;
+
+  const selectedText = selectedBlocks
+    .map((block) =>
+      block.segments.map((segment) => segment.text).join(""),
+    )
+    .join("\n\n");
+  const payload = createGjennyClipboardPayload(selectedBlocks, selectedText);
+
+  clipboardData.setData("text/html", payload["text/html"]);
+  clipboardData.setData("text/plain", payload["text/plain"]);
+  try {
+    clipboardData.setData(slateMimeType, payload[slateMimeType]);
+  } catch {
+    // Gjenny can also read the Slate fragment embedded in the HTML payload.
+  }
+  return true;
+}
+
 export function createGjennyClipboardPayload(
   letterBlocks,
   letterText,

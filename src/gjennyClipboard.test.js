@@ -3,7 +3,9 @@ import {
   copyLetterForGjenny,
   createGjennyClipboardPayload,
   letterBlocksToSlateFragment,
+  sliceLetterBlocksByTextOffsets,
   slateMimeType,
+  writeGjennySelectionToClipboard,
 } from "./gjennyClipboard.js";
 import { defaultValues } from "./domain/defaultValues.js";
 import { generateLetter } from "./domain/letterRules.js";
@@ -67,6 +69,79 @@ describe("Gjenny clipboard serialization", () => {
 
     expect(instruction?.placeholder).toBe(true);
     expect(unapproved?.placeholder).toBeUndefined();
+  });
+
+  it("preserves an instruction mark when only that text is selected", () => {
+    const startOffset = "Godkjent tekst. ".length;
+    const endOffset = startOffset + "Tilpasses i Gjenny".length;
+    const selectedBlocks = sliceLetterBlocksByTextOffsets(
+      letterBlocks,
+      startOffset,
+      endOffset,
+    );
+
+    expect(letterBlocksToSlateFragment(selectedBlocks)).toEqual([
+      {
+        type: "paragraph",
+        children: [{ text: "Tilpasses i Gjenny", placeholder: true }],
+      },
+    ]);
+  });
+
+  it("writes a selected range directly to a copy event in Slate format", () => {
+    const values = new Map();
+    const clipboardData = {
+      setData: vi.fn((type, value) => values.set(type, value)),
+    };
+    const startOffset = "Godkjent tekst. ".length;
+    const endOffset = startOffset + "Tilpasses i Gjenny Rød tekst".length;
+
+    expect(
+      writeGjennySelectionToClipboard(
+        clipboardData,
+        letterBlocks,
+        startOffset,
+        endOffset,
+      ),
+    ).toBe(true);
+
+    expect(clipboardData.setData).toHaveBeenCalledTimes(3);
+    expect(values.get("text/plain")).toBe(
+      "Tilpasses i Gjenny Rød tekst",
+    );
+    expect(decodeFragment(values.get(slateMimeType))).toEqual([
+      {
+        type: "paragraph",
+        children: [
+          { text: "Tilpasses i Gjenny", placeholder: true },
+          { text: " Rød tekst" },
+        ],
+      },
+    ]);
+  });
+
+  it("preserves paragraph boundaries in a selection", () => {
+    const firstBlockLength = letterBlocks[0].segments.reduce(
+      (length, segment) => length + segment.text.length,
+      0,
+    );
+    const values = new Map();
+    const clipboardData = {
+      setData: (type, value) => values.set(type, value),
+    };
+
+    writeGjennySelectionToClipboard(
+      clipboardData,
+      letterBlocks,
+      firstBlockLength - "tekst.".length,
+      firstBlockLength + "Neste".length,
+    );
+
+    expect(values.get("text/plain")).toBe("tekst.\n\nNeste");
+    expect(decodeFragment(values.get(slateMimeType))).toEqual([
+      { type: "paragraph", children: [{ text: "tekst." }] },
+      { type: "paragraph", children: [{ text: "Neste" }] },
+    ]);
   });
 
   it("embeds the exact Slate fragment in HTML while keeping plain text unchanged", () => {

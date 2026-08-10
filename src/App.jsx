@@ -18,7 +18,10 @@ import {
   startsAfterYearStart,
 } from "./domain/calculations.js";
 import { Tooltip } from "./components/Tooltip.jsx";
-import { copyLetterForGjenny } from "./gjennyClipboard.js";
+import {
+  copyLetterForGjenny,
+  writeGjennySelectionToClipboard,
+} from "./gjennyClipboard.js";
 import {
   formatDateInput,
   formatDateInputAtOrAfter,
@@ -260,6 +263,39 @@ export default function App() {
     }
   }
 
+  function copyPreviewSelection(event) {
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+      return;
+    }
+
+    const preview = event.currentTarget;
+    const range = selection.getRangeAt(0);
+    if (
+      !preview.contains(range.startContainer) ||
+      !preview.contains(range.endContainer)
+    ) {
+      return;
+    }
+
+    const startRange = document.createRange();
+    startRange.selectNodeContents(preview);
+    startRange.setEnd(range.startContainer, range.startOffset);
+
+    const endRange = document.createRange();
+    endRange.selectNodeContents(preview);
+    endRange.setEnd(range.endContainer, range.endOffset);
+
+    const copied = writeGjennySelectionToClipboard(
+      event.clipboardData,
+      result.letterBlocks,
+      startRange.toString().length,
+      endRange.toString().length,
+    );
+
+    if (copied) event.preventDefault();
+  }
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -384,6 +420,7 @@ export default function App() {
             className="letter-preview"
             tabIndex={-1}
             aria-label="Generated letter text"
+            onCopy={copyPreviewSelection}
           >
             <LetterPreview result={result} />
           </div>
